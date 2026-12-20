@@ -451,6 +451,33 @@
     .foot-links a:hover { color: var(--ink); }
     .legal { max-width: 92ch; color: var(--dim); font-size: 12.5px; margin: 0; }
 
+    /* FREE LOG CHECKER */
+    .checker-card {
+      border-radius: var(--radius-lg); border: 1px solid var(--line-strong);
+      background: linear-gradient(180deg, var(--surface) 0%, #0d121d 100%);
+      padding: 26px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start;
+    }
+    .checker-textarea {
+      width: 100%; min-height: 196px; resize: vertical;
+      border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+      background: #090d15; color: var(--ink); padding: 14px;
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
+    }
+    .checker-textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+    .checker-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    .checker-note { font-size: 12px; color: var(--dim); margin-top: 8px; }
+    .checker-out {
+      border-radius: var(--radius-md); border: 1px solid var(--line);
+      background: #0b0f18; padding: 18px; display: grid; gap: 12px;
+    }
+    .checker-grade {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 14px; font-weight: 500; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .checker-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+    .checker-findings li { padding: 8px 10px; border-radius: 8px; background: rgba(233,237,243,0.035); border: 1px solid rgba(233,237,243,0.07); }
+
     /* RESPONSIVE */
     @media (max-width: 960px) {
       .win-body { grid-template-columns: 1fr; }
@@ -460,7 +487,7 @@
       .metrics-row { grid-template-columns: 1fr 1fr; }
       .metric-cell:nth-child(2) { border-right: 0; }
       .metric-cell:nth-child(1), .metric-cell:nth-child(2) { border-bottom: 1px solid var(--line); }
-      .split-proof, .faq-grid { grid-template-columns: 1fr; }
+      .split-proof, .faq-grid, .checker-card { grid-template-columns: 1fr; }
     }
     @media (max-width: 680px) {
       .nav-links { display: none; }
@@ -488,10 +515,10 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#inspector">Inspector</a>
+        <a href="#checker">Free Checker</a>
         <a href="#pipeline">Pipeline</a>
         <a href="#benchmark">Benchmark</a>
         <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
       </nav>
       <a class="nav-cta" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Kit</a>
     </div>
@@ -511,8 +538,8 @@
             Inspect real Add-to-Cart to Checkout signals, Meta Pixel deduplication, consent-banner blocking, and silent HTTP 400/401 upsell beacons — without datacenter false positives.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
-            <a class="btn btn-ghost" href="#pricing">Compare plans</a>
+            <a class="btn btn-primary" href="#checker">Run Free Log Checker</a>
+            <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
           </div>
         </div>
 
@@ -567,6 +594,42 @@
                 <div class="trace-summary" id="traceSummary"></div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FREE CLIENT-SIDE PIXEL/CAPI LOG CHECKER -->
+    <section class="block" id="checker">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">Free zero-backend tool · Runs locally in your browser</div>
+            <h2>Paste tracking logs to spot duplicates &amp; 400/401 beacons</h2>
+          </div>
+          <p class="sec-sub">Paste any <code>facebook.com/tr</code> URLs or DevTools network lines. Nothing leaves your browser.</p>
+        </div>
+
+        <div class="checker-card">
+          <div>
+            <label for="logInput" class="side-label" style="display:block;margin-bottom:8px;">Network log / URLs</label>
+            <textarea id="logInput" class="checker-textarea" placeholder="Paste facebook.com/tr URLs or lines containing HTTP 400/401/404/5xx..."></textarea>
+            <div class="checker-bar">
+              <button type="button" class="btn btn-primary" id="runCheckBtn">Analyze logs</button>
+              <button type="button" class="btn btn-ghost" id="loadSampleBtn">Load sample</button>
+              <button type="button" class="btn btn-ghost" id="clearLogBtn">Clear</button>
+            </div>
+            <div class="checker-note">100% client-side. Filters datacenter 403/429 noise automatically.</div>
+          </div>
+          <div class="checker-out" aria-live="polite">
+            <div class="checker-grade">
+              <span>Diagnostic Grade</span>
+              <span class="badge badge-noise" id="checkGrade">Waiting for input</span>
+            </div>
+            <ul class="checker-findings" id="checkFindings">
+              <li>Click "Load sample" or paste your own log lines to check duplicate events, missing event_id, and broken upsell beacons.</li>
+            </ul>
+            <a class="btn btn-ghost" id="checkCta" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener" style="width:100%;">Fix it with the $149 Audit Kit</a>
           </div>
         </div>
       </div>
@@ -764,18 +827,19 @@
             <div>
               <div class="tier-top">
                 <span class="tier-name">Automated Monitor</span>
+                <span class="badge badge-warn">Waitlist</span>
               </div>
               <div class="tier-price">$79 <span>/month</span></div>
-              <p class="tier-desc">Automated weekly software checks after theme edits, promos, or app updates.</p>
+              <p class="tier-desc">Automated weekly software checks rolling out after our 4-week US-IP reliability verification.</p>
               <ul class="tier-list">
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Weekly mobile PDP &amp; cart event check</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Alerts on dropped or duplicate events</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>HTTP 400/401/404/5xx beacon monitoring</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Cancel anytime via Polar receipt portal</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>No billing until automated rollout opens</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>25% recurring rev-share for agencies</span></li>
               </ul>
             </div>
-            <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_p8BkLv1Bw8cA8EbkZxFZHoqSPBTtGg6C1g0qv3x04zU" target="_blank" rel="noopener">Start $79/mo Monitor</a>
+            <a class="btn btn-ghost" href="mailto:abhishek2305soni@gmail.com?subject=Weekly%20Monitor%20Waitlist">Join $79/mo Waitlist</a>
           </article>
         </div>
 
@@ -935,6 +999,82 @@
       const paused = diagramCard.classList.toggle('paused');
       pauseBtn.setAttribute('aria-pressed', String(paused));
       pauseBtn.textContent = paused ? 'Resume flow' : 'Pause flow';
+    });
+
+    // Free zero-backend client-side Meta Pixel / CAPI & beacon log checker.
+    const SAMPLE_LOG = [
+      'GET https://www.facebook.com/tr/?id=123456&ev=PageView',
+      'GET https://www.facebook.com/tr/?id=123456&ev=PageView',
+      'GET https://www.facebook.com/tr/?id=123456&ev=AddToCart',
+      '400 https://cached.rebuyengine.com/api/v1/widgets/settings?id=',
+      '401 https://data.getangler.ai/v1/events',
+      '403 https://shop.app/pay/hop',
+    ].join('\n');
+
+    function analyzeLogs(raw) {
+      const lines = String(raw || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const evCounts = {};
+      let missingEid = 0;
+      const realBeacons = [];
+      let ignoredNoise = 0;
+
+      for (const line of lines) {
+        if (/facebook\.com\/tr/i.test(line)) {
+          const evMatch = line.match(/[?&]ev=([A-Za-z0-9_]+)/i);
+          const ev = evMatch ? evMatch[1] : 'PageView';
+          evCounts[ev] = (evCounts[ev] || 0) + 1;
+          if (!/[?&]eid=[^&\s]+/i.test(line)) missingEid += 1;
+          continue;
+        }
+        const statusMatch = line.match(/\b(400|401|403|404|422|429|5\d{2})\b/);
+        if (statusMatch) {
+          const code = Number(statusMatch[1]);
+          if (code === 403 || code === 429) ignoredNoise += 1;
+          else realBeacons.push({ code, line: line.split('?')[0].slice(0, 74) });
+        }
+      }
+
+      const dupes = Object.entries(evCounts).filter(([, c]) => c > 1);
+      const findings = [];
+      for (const [ev, c] of dupes) findings.push(`DUPLICATE: ${ev} fired ${c}x`);
+      if (missingEid > 0) findings.push(`DEDUP RISK: ${missingEid} Meta event(s) missing eid/event_id`);
+      for (const b of realBeacons.slice(0, 4)) findings.push(`HTTP ${b.code}: ${b.line}`);
+      if (ignoredNoise > 0) findings.push(`FILTERED: Ignored ${ignoredNoise} bot/datacenter 403/429 line(s)`);
+      if (findings.length === 0) findings.push('No duplicate events or 400/401/404/5xx beacons detected in input.');
+
+      const score = realBeacons.length * 2 + dupes.length * 2 + (missingEid > 0 ? 1 : 0);
+      const grade =
+        lines.length === 0 ? { label: 'Empty input', cls: 'badge-noise' } :
+        score >= 3 ? { label: 'High Risk', cls: 'badge-bad' } :
+        score >= 1 ? { label: 'Needs Review', cls: 'badge-warn' } :
+        { label: 'Clean', cls: 'badge-ok' };
+      return { grade, findings };
+    }
+
+    const logInput = document.getElementById('logInput');
+    const checkGrade = document.getElementById('checkGrade');
+    const checkFindings = document.getElementById('checkFindings');
+
+    function renderCheck() {
+      const { grade, findings } = analyzeLogs(logInput.value);
+      checkGrade.className = `badge ${grade.cls}`;
+      checkGrade.textContent = grade.label;
+      checkFindings.innerHTML = '';
+      for (const f of findings) {
+        const li = document.createElement('li');
+        li.textContent = f;
+        checkFindings.appendChild(li);
+      }
+    }
+
+    document.getElementById('runCheckBtn').addEventListener('click', renderCheck);
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      logInput.value = SAMPLE_LOG;
+      renderCheck();
+    });
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      logInput.value = '';
+      renderCheck();
     });
   </script>
 </body>
