@@ -1,41 +1,144 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="soft">
+<html lang="en" data-theme="light" data-type="software" data-radius="soft">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="page-type" content="software" />
   <meta name="site-kind" content="software" />
-  <meta name="theme-color" content="#0a0d14" />
-  <title>Shopify Ad-Tracking Health Audit — Find Broken Tracking Before It Wastes Meta Budget</title>
+  <meta name="theme-color" content="#f4f7fc" id="metaThemeColor" />
+  <title>BeaconTrace — Shopify Ad-Tracking Health Audit &amp; Free Pixel Log Checker</title>
   <meta name="description" content="Trace live Shopify Add-to-Cart to Checkout Meta Pixel events, CAPI deduplication, consent-banner gating, and HTTP 400/401 upsell beacon failures without store passwords." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('beacontrace-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    /* Dealt via taste-skill 2.5.1: palette blue-black-cornflower | type Outfit + DM Mono | hero centred */
-    :root {
-      --bg: #0a0d14;
-      --surface: #111622;
-      --surface-2: #161d2e;
-      --surface-hover: #1b2438;
-      --line: rgba(233, 237, 243, 0.09);
-      --line-strong: rgba(233, 237, 243, 0.16);
-      --ink: #e9edf3;
-      --muted: #93a1b8;
-      --dim: #66758f;
-      --accent: #5ab9fc;
-      --accent-ink: #06131f;
-      --ok: #38d996;
-      --warn: #f6b74c;
-      --bad: #ff6b72;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 18px;
+    /* ============================================================
+       DESIGN TOKENS — LIGHT-MODE FIRST + DARK MODE TOGGLE
+       Built with web-craft / taste-skill discipline:
+       Prismatic glass rainbow stays cyan -> mint -> gold -> coral
+       (no muddy purple wash), high WCAG contrast in both modes.
+    ============================================================ */
+    :root,
+    [data-theme="light"] {
+      --bg: #f4f7fc;
+      --bg-elevated: rgba(255, 255, 255, 0.72);
+      --glass: rgba(255, 255, 255, 0.68);
+      --glass-strong: rgba(255, 255, 255, 0.86);
+      --glass-soft: rgba(255, 255, 255, 0.46);
+      --nav-bg: rgba(244, 247, 252, 0.76);
+      --win-bg: rgba(255, 255, 255, 0.84);
+      --win-bar: rgba(241, 245, 251, 0.90);
+      --win-side: rgba(246, 249, 253, 0.76);
+      --code-bg: rgba(15, 23, 42, 0.055);
+      --input-bg: rgba(255, 255, 255, 0.88);
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 8px 24px -10px rgba(15, 23, 42, 0.10);
+      --shadow-lg: 0 30px 70px -24px rgba(14, 116, 144, 0.18), 0 12px 28px -14px rgba(15, 23, 42, 0.10);
+      --ink: #0f172a;
+      --muted: #475569;
+      --dim: #64748b;
+      --accent: #0284c7;
+      --accent-bright: #0ea5e9;
+      --accent-ink: #ffffff;
+      --cta-nav-bg: #0f172a;
+      --cta-nav-ink: #f8fafc;
+      --ok: #059669;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-border: rgba(16, 185, 129, 0.30);
+      --warn: #b45309;
+      --warn-bg: rgba(245, 158, 11, 0.13);
+      --warn-border: rgba(245, 158, 11, 0.32);
+      --bad: #be123c;
+      --bad-bg: rgba(244, 63, 94, 0.11);
+      --bad-border: rgba(244, 63, 94, 0.28);
+      --noise-bg: rgba(100, 116, 139, 0.11);
+      --noise-border: rgba(100, 116, 139, 0.24);
+      --noise-ink: #475569;
+      --summary-bg: rgba(14, 165, 233, 0.08);
+      --summary-border: rgba(14, 165, 233, 0.25);
+      --summary-ink: #0c4a6e;
+      --node-top: rgba(255, 255, 255, 0.94);
+      --node-bot: rgba(241, 246, 252, 0.90);
+      --node-stroke: rgba(15, 23, 42, 0.12);
+      --orb-alpha: 0.44;
+      --glass-word-opacity: 0.62;
+      --glass-word-stroke: rgba(14, 165, 233, 0.42);
+      --glass-shard-bg: linear-gradient(135deg, rgba(255,255,255,0.68), rgba(14,165,233,0.12), rgba(251,113,133,0.10));
+      --glass-shard-border: rgba(255, 255, 255, 0.85);
+      --rainbow: linear-gradient(110deg, #06b6d4 0%, #0ea5e9 22%, #10b981 46%, #f59e0b 72%, #fb7185 100%);
+      --rainbow-text: linear-gradient(110deg, #0284c7 0%, #0891b2 30%, #059669 62%, #d97706 100%);
+      --rainbow-soft: linear-gradient(125deg, rgba(6,182,212,0.20), rgba(16,185,129,0.16), rgba(245,158,11,0.16), rgba(251,113,133,0.16));
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
       --pill: 999px;
       --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       --wrap: 1220px;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #070b14;
+      --bg-elevated: rgba(15, 23, 42, 0.68);
+      --glass: rgba(15, 23, 42, 0.60);
+      --glass-strong: rgba(17, 25, 44, 0.80);
+      --glass-soft: rgba(15, 23, 42, 0.42);
+      --nav-bg: rgba(7, 11, 20, 0.72);
+      --win-bg: rgba(10, 16, 28, 0.84);
+      --win-bar: rgba(16, 24, 42, 0.90);
+      --win-side: rgba(9, 14, 26, 0.72);
+      --code-bg: rgba(241, 245, 249, 0.08);
+      --input-bg: rgba(7, 11, 20, 0.82);
+      --line: rgba(226, 232, 240, 0.10);
+      --line-strong: rgba(226, 232, 240, 0.18);
+      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+      --shadow-sm: 0 10px 30px -12px rgba(0, 0, 0, 0.50);
+      --shadow-lg: 0 36px 90px -24px rgba(0, 0, 0, 0.70), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      --ink: #f1f5f9;
+      --muted: #9eb0c9;
+      --dim: #7386a3;
+      --accent: #38bdf8;
+      --accent-bright: #7dd3fc;
+      --accent-ink: #04131f;
+      --cta-nav-bg: #f1f5f9;
+      --cta-nav-ink: #070b14;
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.30);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.13);
+      --warn-border: rgba(251, 191, 36, 0.30);
+      --bad: #fb7185;
+      --bad-bg: rgba(251, 113, 133, 0.13);
+      --bad-border: rgba(251, 113, 133, 0.30);
+      --noise-bg: rgba(148, 163, 184, 0.12);
+      --noise-border: rgba(148, 163, 184, 0.24);
+      --noise-ink: #b8c6db;
+      --summary-bg: rgba(56, 189, 248, 0.08);
+      --summary-border: rgba(56, 189, 248, 0.24);
+      --summary-ink: #cbeafe;
+      --node-top: rgba(24, 34, 56, 0.94);
+      --node-bot: rgba(13, 20, 36, 0.92);
+      --node-stroke: rgba(226, 232, 240, 0.15);
+      --orb-alpha: 0.32;
+      --glass-word-opacity: 0.44;
+      --glass-word-stroke: rgba(125, 211, 252, 0.44);
+      --glass-shard-bg: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(56,189,248,0.14), rgba(251,113,133,0.10));
+      --glass-shard-border: rgba(255, 255, 255, 0.20);
+      --rainbow-text: linear-gradient(110deg, #38bdf8 0%, #34d399 42%, #fbbf24 76%, #fb7185 100%);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -52,14 +155,193 @@
       color: var(--ink);
       line-height: 1.5;
       overflow-x: hidden;
+      position: relative;
+      min-height: 100vh;
     }
     a { color: inherit; }
     .skip-link {
-      position: absolute; left: -9999px; top: 8px; z-index: 100;
+      position: absolute; left: -9999px; top: 8px; z-index: 200;
       background: var(--accent); color: var(--accent-ink); padding: 10px 14px; border-radius: 8px; font-weight: 600;
     }
     .skip-link:focus { left: 16px; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* SCROLL PROGRESS PRISM BAR */
+    .scroll-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 120;
+      transform-origin: left center;
+      transform: scaleX(var(--scroll-p, 0));
+      background: var(--rainbow);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       3D RAINBOW GLASSMORPHISM DEPTH WORLD (Fixed behind content)
+       Uses GPU-composited transform3d + frosted glass rims.
+    ============================================================ */
+    .glass-world {
+      position: fixed; inset: 0; z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 1100px;
+      perspective-origin: 50% 42%;
+    }
+    .aura-orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(78px);
+      opacity: var(--orb-alpha);
+      will-change: transform;
+      transition: opacity 0.4s var(--ease);
+    }
+    .orb-cyan {
+      width: 46vw; height: 46vw; max-width: 620px; max-height: 620px;
+      top: -12vw; left: -8vw;
+      background: radial-gradient(circle, #06b6d4 0%, rgba(14,165,233,0.18) 55%, transparent 74%);
+      animation: orbDriftA 18s ease-in-out infinite alternate;
+    }
+    .orb-mint {
+      width: 42vw; height: 42vw; max-width: 560px; max-height: 560px;
+      top: 12vh; right: -10vw;
+      background: radial-gradient(circle, #10b981 0%, rgba(56,189,248,0.16) 52%, transparent 74%);
+      animation: orbDriftB 21s ease-in-out infinite alternate;
+    }
+    .orb-coral {
+      width: 48vw; height: 48vw; max-width: 640px; max-height: 640px;
+      bottom: -16vw; left: 26vw;
+      background: radial-gradient(circle, #fb7185 0%, rgba(245,158,11,0.28) 46%, transparent 74%);
+      animation: orbDriftC 24s ease-in-out infinite alternate;
+    }
+    @keyframes orbDriftA {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(5vw, 4vh, 0) scale(1.08); }
+    }
+    @keyframes orbDriftB {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-4vw, 6vh, 0) scale(1.1); }
+    }
+    @keyframes orbDriftC {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-5vw, -5vh, 0) scale(1.06); }
+    }
+
+    /* Subtle architectural grid floor fading out cleanly */
+    .glass-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(75% 65% at 50% 34%, rgba(0,0,0,0.45) 0%, transparent 78%);
+      -webkit-mask-image: radial-gradient(75% 65% at 50% 34%, rgba(0,0,0,0.45) 0%, transparent 78%);
+      opacity: 0.42;
+    }
+
+    /* 3D Extruded Rainbow Glass Display Text — opens & glides in Z on scroll */
+    .word-stage {
+      position: absolute; left: 0; right: 0; top: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      opacity: var(--glass-word-opacity);
+    }
+    .glass-word {
+      position: relative;
+      display: inline-block;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(72px, 16vw, 240px);
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      user-select: none;
+      transform-style: preserve-3d;
+      will-change: transform, letter-spacing;
+    }
+    .glass-word--secondary {
+      font-size: clamp(58px, 13vw, 196px);
+    }
+    .glass-word .gw-layer {
+      display: block;
+      grid-area: 1 / 1;
+    }
+    .glass-word .gw-back {
+      position: absolute; inset: 0;
+      background: var(--rainbow);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: blur(16px);
+      opacity: 0.56;
+      transform: translate3d(0, 8px, -42px);
+      animation: prismSweep 10s ease-in-out infinite alternate;
+    }
+    .glass-word .gw-depth {
+      position: absolute; inset: 0;
+      background: var(--rainbow);
+      background-size: 220% 220%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0.34;
+      transform: translate3d(0, 3px, -18px);
+      animation: prismSweep 10s ease-in-out infinite alternate;
+    }
+    .glass-word .gw-front {
+      position: relative;
+      background: linear-gradient(125deg,
+        rgba(6, 182, 212, 0.26) 0%,
+        rgba(255, 255, 255, 0.52) 26%,
+        rgba(16, 185, 129, 0.24) 48%,
+        rgba(245, 158, 11, 0.26) 72%,
+        rgba(251, 113, 133, 0.30) 100%);
+      background-size: 240% 240%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--glass-word-stroke);
+      text-shadow: 0 18px 40px rgba(14, 165, 233, 0.14);
+      transform: translateZ(16px);
+      animation: prismSweep 12s ease-in-out infinite alternate-reverse;
+    }
+    [data-theme="dark"] .glass-word .gw-front {
+      background: linear-gradient(125deg,
+        rgba(56, 189, 248, 0.28) 0%,
+        rgba(255, 255, 255, 0.24) 28%,
+        rgba(52, 211, 153, 0.24) 52%,
+        rgba(251, 191, 36, 0.24) 76%,
+        rgba(251, 113, 133, 0.28) 100%);
+      background-size: 240% 240%;
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    @keyframes prismSweep {
+      from { background-position: 0% 50%; }
+      to { background-position: 100% 50%; }
+    }
+
+    /* Floating frosted 3D glass prism shards */
+    .glass-shard {
+      position: absolute;
+      border-radius: 26px;
+      background: var(--glass-shard-bg);
+      border: 1px solid var(--glass-shard-border);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: var(--rim), 0 24px 60px -24px rgba(14, 165, 233, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+      color: var(--accent);
+      opacity: 0.72;
+      will-change: transform;
+    }
+    .shard-1 { width: 108px; height: 108px; top: 15vh; left: 2.5vw; font-size: 38px; font-family: var(--font-display); font-weight: 700; }
+    .shard-2 { width: 126px; height: 82px; top: 20vh; right: 2.5vw; font-size: 12px; letter-spacing: 0.04em; color: var(--ok); }
+    .shard-3 { width: 92px; height: 92px; bottom: 8vh; right: 3vw; font-size: 11px; color: var(--warn); }
+
+    /* Keep all foreground UI above the 3D background stage */
+    header.nav, main, footer { position: relative; z-index: 2; }
 
     .wrap {
       width: 100%;
@@ -69,143 +351,201 @@
       padding-right: 24px;
     }
 
-    /* NAV */
+    /* ============================================================
+       NAVBAR + THEME TOGGLE
+    ============================================================ */
     .nav {
-      position: sticky; top: 0; z-index: 50;
-      height: 68px;
-      background: rgba(10, 13, 20, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      position: sticky; top: 0; z-index: 60;
+      height: 70px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
       border-bottom: 1px solid var(--line);
+      transition: border-color 0.2s var(--ease);
     }
     .nav-inner {
       height: 100%;
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .brand {
       display: inline-flex; align-items: center; gap: 10px;
-      text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -0.02em;
+      text-decoration: none; font-weight: 700; font-size: 16.5px; letter-spacing: -0.025em;
     }
-    .brand svg { flex-shrink: 0; }
-    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--muted); }
-    .nav-links a {
-      text-decoration: none; transition: color 0.18s var(--ease); position: relative; padding: 6px 0;
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 9px;
+      background: var(--glass-strong); border: 1px solid var(--line-strong);
+      box-shadow: var(--rim), 0 6px 16px -8px rgba(14,165,233,0.45);
+      display: inline-flex; align-items: center; justify-content: center;
     }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--muted); }
+    .nav-links a { text-decoration: none; transition: color 0.18s var(--ease); padding: 6px 0; }
     .nav-links a:hover { color: var(--ink); }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+
+    .theme-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 40px; padding: 0 13px; border-radius: var(--pill);
+      background: var(--glass-strong); border: 1px solid var(--line-strong);
+      color: var(--ink); font-family: var(--font-display); font-size: 13px; font-weight: 500;
+      box-shadow: var(--rim); cursor: pointer;
+      transition: transform 0.18s var(--ease), border-color 0.18s var(--ease);
+    }
+    .theme-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .theme-btn:active { transform: scale(0.97); }
+    .icon-sun { display: none; }
+    .icon-moon { display: inline-flex; }
+    [data-theme="dark"] .icon-sun { display: inline-flex; }
+    [data-theme="dark"] .icon-moon { display: none; }
+
     .nav-cta {
       display: inline-flex; align-items: center; justify-content: center;
       min-height: 40px; padding: 0 18px; border-radius: var(--pill);
-      background: var(--ink); color: var(--bg);
+      background: var(--cta-nav-bg); color: var(--cta-nav-ink);
       font-size: 13.5px; font-weight: 600; text-decoration: none;
-      transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+      transition: transform 0.18s var(--ease), opacity 0.18s var(--ease);
     }
-    .nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
-    .nav-cta:active { transform: scale(0.98); }
+    .nav-cta:hover { transform: translateY(-1px); opacity: 0.9; }
+    .nav-cta:active { transform: scale(0.97); }
 
-    /* HERO — x.ai centred window architecture */
+    /* ============================================================
+       HERO — AIRY GLASS + INTERACTIVE 3D INSPECTOR STAGE
+    ============================================================ */
     .hero {
       position: relative;
-      padding: 68px 0 0;
-      background:
-        radial-gradient(62% 46% at 50% 0%, rgba(90, 185, 252, 0.14) 0%, rgba(90, 185, 252, 0.04) 44%, transparent 74%),
-        linear-gradient(180deg, #0a0d14 0%, #0b0f18 100%);
-      overflow: hidden;
+      padding: 66px 0 36px;
     }
     .hero-copy {
       max-width: 820px;
       margin: 0 auto;
       text-align: center;
     }
+    @keyframes glassRise {
+      from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .enter { animation: glassRise 0.72s var(--ease) both; }
+    .enter-d1 { animation-delay: 0.06s; }
+    .enter-d2 { animation-delay: 0.14s; }
+    .enter-d3 { animation-delay: 0.22s; }
+    .enter-d4 { animation-delay: 0.30s; }
+
     .pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      min-height: 32px; padding: 6px 14px; border-radius: var(--pill);
-      background: rgba(90, 185, 252, 0.08);
-      border: 1px solid rgba(90, 185, 252, 0.24);
-      font-family: var(--font-mono); font-size: 12px; color: #b7e0ff;
+      display: inline-flex; align-items: center; gap: 9px;
+      min-height: 34px; padding: 6px 15px; border-radius: var(--pill);
+      background: var(--glass-strong);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--rim), var(--shadow-sm);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      font-family: var(--font-mono); font-size: 12px; color: var(--ink);
       letter-spacing: 0.01em; line-height: 1.25;
     }
     .dot-live {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
-      box-shadow: 0 0 10px rgba(56, 217, 150, 0.8); flex-shrink: 0;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+      box-shadow: 0 0 0 4px var(--ok-bg); flex-shrink: 0;
     }
     h1 {
-      margin: 22px auto 0;
-      max-width: 22ch;
-      font-size: clamp(36px, 4.9vw, 66px);
-      font-weight: 400;
+      margin: 24px auto 0;
+      max-width: 19ch;
+      font-size: clamp(38px, 5.4vw, 68px);
+      font-weight: 600;
       line-height: 1.04;
-      letter-spacing: -0.038em;
+      letter-spacing: -0.04em;
       color: var(--ink);
     }
+    .rainbow-ink {
+      background: var(--rainbow-text);
+      background-size: 180% 180%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: prismSweep 9s ease-in-out infinite alternate;
+    }
     .lead {
-      margin: 18px auto 0;
-      max-width: 54ch;
-      font-size: clamp(16px, 1.45vw, 19px);
-      line-height: 1.55;
+      margin: 20px auto 0;
+      max-width: 56ch;
+      font-size: clamp(16px, 1.4vw, 19px);
+      line-height: 1.58;
       color: var(--muted);
       font-weight: 400;
     }
     .hero-actions {
-      margin-top: 28px;
+      margin-top: 30px;
       display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px;
     }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      min-height: 46px; padding: 0 24px; border-radius: var(--pill);
-      font-family: var(--font-display); font-size: 15px; font-weight: 500;
+      min-height: 48px; padding: 0 24px; border-radius: var(--pill);
+      font-family: var(--font-display); font-size: 15px; font-weight: 600;
       text-decoration: none; border: 1px solid transparent; cursor: pointer;
-      transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease);
+      transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
     }
     .btn-primary {
-      background: var(--accent); color: var(--accent-ink); font-weight: 600;
+      background: var(--accent); color: var(--accent-ink);
+      box-shadow: 0 12px 26px -10px rgba(2, 132, 199, 0.55);
     }
-    .btn-primary:hover { background: #7ac8ff; transform: translateY(-2px); }
+    .btn-primary:hover { background: var(--accent-bright); transform: translateY(-2px); box-shadow: 0 16px 32px -10px rgba(2, 132, 199, 0.65); }
     .btn-ghost {
-      background: rgba(233, 237, 243, 0.04); color: var(--ink); border-color: var(--line-strong);
+      background: var(--glass-strong); color: var(--ink); border-color: var(--line-strong);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: var(--rim), var(--shadow-sm);
     }
-    .btn-ghost:hover { background: rgba(233, 237, 243, 0.09); border-color: rgba(233, 237, 243, 0.28); transform: translateY(-2px); }
+    .btn-ghost:hover { border-color: var(--accent); transform: translateY(-2px); }
     .btn:active { transform: scale(0.98); }
 
-    /* HERO LIT FRAME & INTERACTIVE TRACE WINDOW */
+    /* HERO GLASS STAGE + POINTER 3D TILT */
+    .stage-wrap {
+      margin-top: 48px;
+      perspective: 1400px;
+    }
     .stage-outer {
-      margin-top: 44px;
       position: relative;
-      border-radius: 22px 22px 0 0;
-      padding: 24px 24px 0;
-      border: 1px solid var(--line);
-      border-bottom: 0;
+      border-radius: 26px;
+      padding: 18px;
+      border: 1px solid var(--line-strong);
       background:
-        radial-gradient(600px circle at var(--mx, 50%) var(--my, 12%), rgba(90, 185, 252, 0.14), transparent 58%),
-        linear-gradient(180deg, rgba(19, 24, 36, 0.92) 0%, rgba(10, 13, 20, 0.98) 100%);
+        radial-gradient(520px circle at var(--mx, 50%) var(--my, 18%), rgba(14, 165, 233, 0.18), transparent 60%),
+        var(--rainbow-soft);
+      backdrop-filter: blur(24px) saturate(175%);
+      -webkit-backdrop-filter: blur(24px) saturate(175%);
+      box-shadow: var(--rim), var(--shadow-lg);
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.25s var(--ease);
+      will-change: transform;
     }
     .app-window {
-      border-radius: 14px 14px 0 0;
+      border-radius: 18px;
       border: 1px solid var(--line-strong);
-      border-bottom: 0;
-      background: #0c101a;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      background: var(--win-bg);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
       overflow: hidden;
+      box-shadow: var(--rim);
     }
     .win-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       flex-wrap: wrap;
-      padding: 12px 16px;
-      background: #111726;
+      padding: 13px 18px;
+      background: var(--win-bar);
       border-bottom: 1px solid var(--line);
     }
     .win-dots { display: flex; align-items: center; gap: 7px; }
-    .win-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(233, 237, 243, 0.18); display: block; }
+    .win-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; opacity: 0.75; }
+    .win-dots i:nth-child(1) { background: #fb7185; }
+    .win-dots i:nth-child(2) { background: #f59e0b; }
+    .win-dots i:nth-child(3) { background: #10b981; }
     .win-title { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
     .win-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .tab-btn {
       font-family: var(--font-mono); font-size: 12px; color: var(--muted);
-      background: transparent; border: 1px solid transparent; border-radius: 8px;
-      padding: 6px 12px; cursor: pointer; min-height: 34px;
+      background: transparent; border: 1px solid transparent; border-radius: 9px;
+      padding: 6px 12px; cursor: pointer; min-height: 36px;
       transition: all 0.16s var(--ease);
     }
-    .tab-btn:hover { color: var(--ink); background: rgba(233, 237, 243, 0.05); }
+    .tab-btn:hover { color: var(--ink); background: var(--code-bg); }
     .tab-btn[aria-selected="true"] {
-      color: var(--ink); background: rgba(90, 185, 252, 0.12); border-color: rgba(90, 185, 252, 0.34);
+      color: var(--accent); background: var(--summary-bg); border-color: var(--summary-border); font-weight: 500;
     }
     .win-toggle {
       display: inline-flex; align-items: center; gap: 8px;
@@ -214,13 +554,11 @@
     }
     .win-toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
 
-    .win-body {
-      display: grid; grid-template-columns: 270px 1fr; min-height: 300px;
-    }
+    .win-body { display: grid; grid-template-columns: 268px 1fr; min-height: 310px; }
     .win-side {
       border-right: 1px solid var(--line);
       padding: 18px;
-      background: rgba(10, 13, 20, 0.55);
+      background: var(--win-side);
       display: flex; flex-direction: column; gap: 12px;
     }
     .side-label {
@@ -228,15 +566,16 @@
       letter-spacing: 0.08em; color: var(--dim);
     }
     .kpi-card {
-      padding: 12px 14px; border-radius: 10px;
-      background: var(--surface); border: 1px solid var(--line);
+      padding: 13px 14px; border-radius: 12px;
+      background: var(--glass-strong); border: 1px solid var(--line);
+      box-shadow: var(--rim);
     }
     .kpi-val {
-      font-family: var(--font-mono); font-size: 22px; font-weight: 500;
+      font-family: var(--font-mono); font-size: 24px; font-weight: 500;
       font-variant-numeric: tabular-nums; margin-top: 2px;
     }
     .kpi-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .trace-main { padding: 14px 18px 26px; overflow-x: auto; }
+    .trace-main { padding: 14px 18px 24px; overflow-x: auto; }
     .trace-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; }
     .trace-table th {
       text-align: left; padding: 9px 10px; color: var(--dim); font-weight: 500;
@@ -244,201 +583,235 @@
       border-bottom: 1px solid var(--line);
     }
     .trace-table td {
-      padding: 11px 10px; border-bottom: 1px solid rgba(233, 237, 243, 0.055);
+      padding: 12px 10px; border-bottom: 1px solid var(--line);
       color: var(--ink); vertical-align: middle;
     }
-    .trace-row.noise { opacity: 0.52; }
+    .trace-row.noise { opacity: 0.56; }
     .trace-row.noise.hidden-noise { display: none; }
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 9px; border-radius: var(--pill); font-size: 11px; font-weight: 500; white-space: nowrap;
+      padding: 4px 10px; border-radius: var(--pill); font-size: 11px; font-weight: 500; white-space: nowrap;
     }
-    .badge-ok { background: rgba(56, 217, 150, 0.12); color: #7ef0bf; border: 1px solid rgba(56, 217, 150, 0.28); }
-    .badge-warn { background: rgba(246, 183, 76, 0.12); color: #ffd485; border: 1px solid rgba(246, 183, 76, 0.28); }
-    .badge-bad { background: rgba(255, 107, 114, 0.13); color: #ffa3a8; border: 1px solid rgba(255, 107, 114, 0.30); }
-    .badge-noise { background: rgba(147, 161, 184, 0.11); color: #b4c0d2; border: 1px solid rgba(147, 161, 184, 0.2); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad-border); }
+    .badge-noise { background: var(--noise-bg); color: var(--noise-ink); border: 1px solid var(--noise-border); }
     .trace-summary {
-      margin-top: 14px; padding: 11px 14px; border-radius: 10px;
-      background: rgba(90, 185, 252, 0.06); border: 1px solid rgba(90, 185, 252, 0.18);
-      font-size: 13px; color: #cfe8fb;
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: var(--summary-bg); border: 1px solid var(--summary-border);
+      font-size: 13px; color: var(--summary-ink);
     }
 
-    /* SECTIONS */
-    section.block {
-      padding: 96px 0;
-      border-top: 1px solid var(--line);
-    }
+    /* ============================================================
+       CONTENT SECTIONS (GLASS CARDS OVER MOVING 3D WORLD)
+    ============================================================ */
+    section.block { padding: 92px 0; }
     .sec-head {
       display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
-      margin-bottom: 44px; flex-wrap: wrap;
+      margin-bottom: 40px; flex-wrap: wrap;
     }
     .eyebrow {
       font-family: var(--font-mono); font-size: 12px; color: var(--accent);
-      text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 10px;
+      text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 10px; font-weight: 500;
     }
     h2 {
       margin: 0;
-      font-size: clamp(28px, 3.4vw, 44px);
-      font-weight: 400;
+      font-size: clamp(28px, 3.5vw, 44px);
+      font-weight: 600;
       line-height: 1.08;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.032em;
       max-width: 22ch;
     }
-    .sec-sub {
-      margin: 0; max-width: 44ch; font-size: 16px; color: var(--muted); line-height: 1.55;
+    .sec-sub { margin: 0; max-width: 44ch; font-size: 16px; color: var(--muted); line-height: 1.56; }
+    .sec-sub code {
+      font-family: var(--font-mono); font-size: 13px;
+      background: var(--code-bg); padding: 2px 6px; border-radius: 6px; color: var(--ink);
+    }
+
+    .glass-panel {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line-strong);
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      box-shadow: var(--rim), var(--shadow-sm);
+    }
+
+    /* FREE LOG CHECKER */
+    .checker-card {
+      padding: 28px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start;
+    }
+    .checker-textarea {
+      width: 100%; min-height: 204px; resize: vertical;
+      border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+      background: var(--input-bg); color: var(--ink); padding: 14px;
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.58;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .checker-textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+    .checker-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    .checker-note { font-size: 12.5px; color: var(--dim); margin-top: 10px; }
+    .checker-out {
+      border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+      background: var(--glass-strong); padding: 18px; display: grid; gap: 12px;
+      box-shadow: var(--rim);
+    }
+    .checker-grade {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 14.5px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .checker-findings {
+      list-style: none; margin: 0; padding: 0; display: grid; gap: 8px;
+      font-size: 12.5px; color: var(--ink); font-family: var(--font-mono);
+    }
+    .checker-findings li {
+      padding: 9px 11px; border-radius: 10px;
+      background: var(--code-bg); border: 1px solid var(--line);
+      word-break: break-word;
     }
 
     /* PIPELINE DIAGRAM */
-    .diagram-card {
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--line);
-      background: linear-gradient(180deg, var(--surface) 0%, #0d121d 100%);
-      padding: 28px 28px 24px;
-      position: relative;
-    }
+    .diagram-card { padding: 28px 28px 24px; }
     .diagram-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 18px; flex-wrap: wrap;
     }
     .diagram-caption { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
     .pause-btn {
-      font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
-      background: transparent; border: 1px solid var(--line-strong); border-radius: var(--pill);
-      padding: 6px 14px; cursor: pointer; min-height: 32px;
-      transition: color 0.16s, border-color 0.16s;
+      font-family: var(--font-mono); font-size: 12px; color: var(--ink);
+      background: var(--glass-strong); border: 1px solid var(--line-strong); border-radius: var(--pill);
+      padding: 6px 14px; cursor: pointer; min-height: 36px; box-shadow: var(--rim);
+      transition: border-color 0.16s, transform 0.16s;
     }
-    .pause-btn:hover { color: var(--ink); border-color: var(--accent); }
+    .pause-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
     .pipe-svg { width: 100%; height: auto; display: block; }
-    @keyframes signalMove {
-      from { stroke-dashoffset: 48; }
-      to { stroke-dashoffset: 0; }
-    }
-    .signal-line {
-      stroke-dasharray: 7 17;
-      animation: signalMove 2.6s linear infinite;
-    }
+    .pipe-node-title { fill: var(--ink); font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; }
+    .pipe-node-sub { fill: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; }
+    .pipe-node-rect { fill: url(#nodeBg); stroke: var(--node-stroke); stroke-width: 1.2; }
+    .pipe-track { stroke: var(--line-strong); stroke-width: 2; }
+    @keyframes signalMove { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+    .signal-line { stroke-dasharray: 8 16; animation: signalMove 2.5s linear infinite; }
     .diagram-card.paused .signal-line { animation-play-state: paused; }
-    @media (prefers-reduced-motion: reduce) {
-      .signal-line { animation: none; stroke-dasharray: none; }
-    }
 
     .feature-grid {
-      margin-top: 22px;
+      margin-top: 20px;
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
     }
     .feat-card {
       padding: 24px; border-radius: var(--radius-md);
-      background: var(--surface); border: 1px solid var(--line);
-      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
-    .feat-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .feat-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--rim), var(--shadow-lg); }
     .feat-icon {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 40px; height: 40px; border-radius: 12px;
       display: inline-flex; align-items: center; justify-content: center;
-      background: rgba(90, 185, 252, 0.1); border: 1px solid rgba(90, 185, 252, 0.24);
+      background: var(--summary-bg); border: 1px solid var(--summary-border);
       color: var(--accent); margin-bottom: 16px;
     }
-    .feat-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; letter-spacing: -0.015em; }
-    .feat-card p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+    .feat-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+    .feat-card p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.56; }
 
     /* BENCHMARK */
     .metrics-row {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden;
-      background: var(--surface);
+      overflow: hidden;
     }
-    .metric-cell {
-      padding: 28px 24px; border-right: 1px solid var(--line);
-    }
+    .metric-cell { padding: 28px 24px; border-right: 1px solid var(--line); }
     .metric-cell:last-child { border-right: 0; }
     .metric-num {
-      font-family: var(--font-mono); font-size: clamp(32px, 3vw, 44px); font-weight: 500;
+      font-family: var(--font-mono); font-size: clamp(32px, 3.2vw, 46px); font-weight: 500;
       letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
     }
     .metric-num.ok { color: var(--ok); }
     .metric-num.warn { color: var(--warn); }
     .metric-num.accent { color: var(--accent); }
-    .metric-label { font-size: 14.5px; font-weight: 500; margin-top: 8px; }
+    .metric-label { font-size: 15px; font-weight: 600; margin-top: 8px; }
     .metric-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
 
-    .split-proof {
-      margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-    }
-    .proof-box {
-      padding: 24px; border-radius: var(--radius-md);
-      background: var(--surface); border: 1px solid var(--line);
-    }
-    .proof-box h3 { margin: 0 0 12px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .split-proof { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .proof-box { padding: 24px; border-radius: var(--radius-md); }
+    .proof-box h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .proof-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; color: var(--muted); }
     .proof-list li { display: flex; gap: 10px; align-items: flex-start; }
     .proof-list code {
       font-family: var(--font-mono); font-size: 12px; color: var(--ink);
-      background: rgba(233, 237, 243, 0.06); padding: 1px 6px; border-radius: 5px;
+      background: var(--code-bg); padding: 1px 6px; border-radius: 5px;
     }
 
-    /* PRICING */
+    /* PRICING — FEATURED PRISM RIM */
     .pricing-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
-      align-items: stretch; max-width: 900px; margin: 0 auto;
+      align-items: stretch; max-width: 920px; margin: 0 auto;
     }
     .price-card {
+      position: relative;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 30px 26px; border-radius: var(--radius-lg);
-      background: var(--surface); border: 1px solid var(--line);
-      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+      padding: 32px 28px; border-radius: var(--radius-lg);
+      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
-    .price-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .price-card:hover { transform: translateY(-4px); box-shadow: var(--rim), var(--shadow-lg); }
     .price-card.featured {
-      background: linear-gradient(180deg, rgba(90, 185, 252, 0.08) 0%, var(--surface) 44%);
-      border-color: rgba(90, 185, 252, 0.42);
+      border-color: transparent;
+      background:
+        linear-gradient(var(--glass-strong), var(--glass-strong)) padding-box,
+        var(--rainbow) border-box;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-lg);
     }
     .tier-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .tier-name { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
     .tier-pill {
-      font-family: var(--font-mono); font-size: 11px; color: var(--accent-ink);
-      background: var(--accent); padding: 3px 9px; border-radius: var(--pill); font-weight: 500;
+      font-family: var(--font-mono); font-size: 11px; color: #ffffff;
+      background: var(--rainbow); padding: 4px 10px; border-radius: var(--pill); font-weight: 500;
     }
     .tier-price {
-      font-family: var(--font-mono); font-size: 46px; font-weight: 500;
+      font-family: var(--font-mono); font-size: 48px; font-weight: 500;
       letter-spacing: -0.04em; margin: 14px 0 6px; font-variant-numeric: tabular-nums;
     }
     .tier-price span { font-size: 15px; color: var(--muted); font-family: var(--font-display); letter-spacing: 0; }
     .tier-desc { font-size: 14.5px; color: var(--muted); margin: 0 0 22px; }
-    .tier-list { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #d5dfed; }
+    .tier-list { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: var(--ink); }
     .tier-list li { display: flex; align-items: flex-start; gap: 9px; }
     .tier-list svg { flex-shrink: 0; margin-top: 3px; color: var(--ok); }
     .price-card .btn { width: 100%; }
 
     .agency-band {
-      margin-top: 22px;
-      padding: 28px 30px; border-radius: var(--radius-lg);
-      border: 1px solid rgba(90, 185, 252, 0.28);
-      background: linear-gradient(90deg, rgba(90, 185, 252, 0.08) 0%, rgba(17, 22, 34, 0.9) 100%);
-      display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+      margin: 22px auto 0; max-width: 920px;
+      padding: 26px 30px; border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap;
+      background: linear-gradient(120deg, var(--summary-bg), var(--glass-strong));
+      border: 1px solid var(--summary-border);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      box-shadow: var(--rim), var(--shadow-sm);
     }
-    .agency-band h3 { margin: 0 0 6px; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
-    .agency-band p { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 58ch; }
+    .agency-band h3 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .agency-band p { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 56ch; }
 
     /* FAQ */
     .faq-grid { display: grid; grid-template-columns: 0.9fr 1.3fr; gap: 40px; align-items: start; }
     .faq-list { display: grid; gap: 10px; }
     details.faq {
-      border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface);
-      padding: 18px 20px; transition: border-color 0.18s var(--ease);
+      border-radius: var(--radius-md); padding: 18px 20px;
+      transition: border-color 0.18s var(--ease);
     }
-    details.faq[open] { border-color: rgba(90, 185, 252, 0.34); }
+    details.faq[open] { border-color: var(--accent); }
     details.faq summary {
-      cursor: pointer; list-style: none; font-size: 15.5px; font-weight: 500;
+      cursor: pointer; list-style: none; font-size: 15.5px; font-weight: 600;
       display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px;
     }
     details.faq summary::-webkit-details-marker { display: none; }
     details.faq summary::after { content: "+"; font-family: var(--font-mono); color: var(--accent); font-size: 18px; }
     details.faq[open] summary::after { content: "−"; }
-    details.faq p { margin: 12px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
+    details.faq p { margin: 12px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.62; }
 
     /* FOOTER */
     footer {
       border-top: 1px solid var(--line);
+      background: var(--glass-soft);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       padding: 40px 0 56px;
       color: var(--muted); font-size: 13px; line-height: 1.65;
     }
@@ -451,32 +824,16 @@
     .foot-links a:hover { color: var(--ink); }
     .legal { max-width: 92ch; color: var(--dim); font-size: 12.5px; margin: 0; }
 
-    /* FREE LOG CHECKER */
-    .checker-card {
-      border-radius: var(--radius-lg); border: 1px solid var(--line-strong);
-      background: linear-gradient(180deg, var(--surface) 0%, #0d121d 100%);
-      padding: 26px;
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start;
+    /* REDUCED MOTION */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .signal-line { stroke-dasharray: none; }
+      .stage-outer { transform: none !important; }
     }
-    .checker-textarea {
-      width: 100%; min-height: 196px; resize: vertical;
-      border-radius: var(--radius-md); border: 1px solid var(--line-strong);
-      background: #090d15; color: var(--ink); padding: 14px;
-      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
-    }
-    .checker-textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-    .checker-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
-    .checker-note { font-size: 12px; color: var(--dim); margin-top: 8px; }
-    .checker-out {
-      border-radius: var(--radius-md); border: 1px solid var(--line);
-      background: #0b0f18; padding: 18px; display: grid; gap: 12px;
-    }
-    .checker-grade {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 14px; font-weight: 500; padding-bottom: 10px; border-bottom: 1px solid var(--line);
-    }
-    .checker-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
-    .checker-findings li { padding: 8px 10px; border-radius: 8px; background: rgba(233,237,243,0.035); border: 1px solid rgba(233,237,243,0.07); }
 
     /* RESPONSIVE */
     @media (max-width: 960px) {
@@ -488,29 +845,72 @@
       .metric-cell:nth-child(2) { border-right: 0; }
       .metric-cell:nth-child(1), .metric-cell:nth-child(2) { border-bottom: 1px solid var(--line); }
       .split-proof, .faq-grid, .checker-card { grid-template-columns: 1fr; }
+      .glass-shard { display: none; }
     }
     @media (max-width: 680px) {
       .nav-links { display: none; }
-      .hero { padding-top: 44px; }
-      .stage-outer { padding: 14px 12px 0; margin-top: 32px; }
+      .hero { padding-top: 40px; }
+      .stage-outer { padding: 10px; border-radius: 20px; }
       .hero-actions .btn { width: 100%; }
       .metrics-row { grid-template-columns: 1fr; }
       .metric-cell { border-right: 0; border-bottom: 1px solid var(--line); }
       .metric-cell:last-child { border-bottom: 0; }
-      section.block { padding: 68px 0; }
+      section.block { padding: 64px 0; }
+      .theme-label { display: none; }
     }
   </style>
 </head>
 <body>
+  <div class="scroll-bar" aria-hidden="true"></div>
+
+  <!-- 3D RAINBOW GLASSMORPHISM BACKGROUND STAGE -->
+  <div class="glass-world" aria-hidden="true">
+    <div class="aura-orb orb-cyan" id="orbCyan"></div>
+    <div class="aura-orb orb-mint" id="orbMint"></div>
+    <div class="aura-orb orb-coral" id="orbCoral"></div>
+    <div class="glass-grid"></div>
+
+    <!-- Primary scroll-opening 3D rainbow glass display word -->
+    <div class="word-stage" id="stagePrimary">
+      <div class="glass-word" id="wordPrimary">
+        <span class="gw-back">SHOPIFY</span>
+        <span class="gw-depth">SHOPIFY</span>
+        <span class="gw-front">SHOPIFY</span>
+      </div>
+    </div>
+
+    <!-- Secondary mid-scroll 3D rainbow glass display word -->
+    <div class="word-stage" id="stageSecondary">
+      <div class="glass-word glass-word--secondary" id="wordSecondary">
+        <span class="gw-back">TRACE · 10</span>
+        <span class="gw-depth">TRACE · 10</span>
+        <span class="gw-front">TRACE · 10</span>
+      </div>
+    </div>
+
+    <!-- Floating frosted 3D glass prism shards -->
+    <div class="glass-shard shard-1" id="shard1">10</div>
+    <div class="glass-shard shard-2" id="shard2">CAPI OK</div>
+    <div class="glass-shard shard-3" id="shard3">400 / 401</div>
+  </div>
+
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#top">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="20" height="20" rx="6" fill="#111622" stroke="#5ab9fc" stroke-width="1.6"/>
-          <path d="M6.5 13h2.6l1.7-4.5 2.4 7 1.7-2.5h2.6" stroke="#5ab9fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M4 13h3.2l2-5.5 2.8 8.5 2-3h4" stroke="url(#logoGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="4" y1="7" x2="20" y2="16" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#06b6d4"/>
+                <stop offset="0.5" stop-color="#10b981"/>
+                <stop offset="1" stop-color="#fb7185"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
         <span>BeaconTrace</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
@@ -520,78 +920,93 @@
         <a href="#benchmark">Benchmark</a>
         <a href="#pricing">Pricing</a>
       </nav>
-      <a class="nav-cta" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Kit</a>
+      <div class="nav-right">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Switch color theme" aria-pressed="false">
+          <span class="icon-moon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="icon-sun" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </span>
+          <span class="theme-label" id="themeLabel">Dark</span>
+        </button>
+        <a class="nav-cta" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Kit</a>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <!-- SCREEN 1: CENTRED HERO + LIVE INTERACTIVE TRACE WINDOW -->
+    <!-- SCREEN 1: LIGHT-FIRST HERO + 3D GLASS INTERACTIVE INSPECTOR -->
     <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-copy">
-          <div class="pill">
+          <div class="pill enter enter-d1">
             <span class="dot-live" aria-hidden="true"></span>
-            <span>10-store benchmark · Zero passwords</span>
+            <span>10-store benchmark · Zero store passwords</span>
           </div>
-          <h1>Find broken Shopify ad tracking before it burns budget</h1>
-          <p class="lead">
+          <h1 class="enter enter-d2">
+            Find broken <span class="rainbow-ink">Shopify ad tracking</span> before it burns budget
+          </h1>
+          <p class="lead enter enter-d3">
             Inspect real Add-to-Cart to Checkout signals, Meta Pixel deduplication, consent-banner blocking, and silent HTTP 400/401 upsell beacons — without datacenter false positives.
           </p>
-          <div class="hero-actions">
+          <div class="hero-actions enter enter-d4">
             <a class="btn btn-primary" href="#checker">Run Free Log Checker</a>
             <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
           </div>
         </div>
 
-        <div class="stage-outer" id="inspector">
-          <div class="app-window">
-            <div class="win-bar">
-              <div style="display:flex;align-items:center;gap:12px;">
-                <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-                <span class="win-title">event-trace-inspector · 390x844 mobile</span>
+        <div class="stage-wrap enter enter-d4">
+          <div class="stage-outer" id="inspector">
+            <div class="app-window">
+              <div class="win-bar">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <span class="win-title">event-trace-inspector · 390x844 mobile</span>
+                </div>
+                <div class="win-tabs" role="tablist" aria-label="Sample live traces">
+                  <button class="tab-btn" role="tab" aria-selected="true" data-trace="storeA">Store A · 400/401</button>
+                  <button class="tab-btn" role="tab" aria-selected="false" data-trace="storeB">Store B · 3x PageView</button>
+                  <button class="tab-btn" role="tab" aria-selected="false" data-trace="clean">Clean CAPI</button>
+                </div>
+                <label class="win-toggle">
+                  <input type="checkbox" id="filterNoise" checked />
+                  <span>Filter 403/geo noise</span>
+                </label>
               </div>
-              <div class="win-tabs" role="tablist" aria-label="Sample live traces">
-                <button class="tab-btn" role="tab" aria-selected="true" data-trace="storeA">Store A · 400/401</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-trace="storeB">Store B · 3x PageView</button>
-                <button class="tab-btn" role="tab" aria-selected="false" data-trace="clean">Clean CAPI</button>
-              </div>
-              <label class="win-toggle">
-                <input type="checkbox" id="filterNoise" checked />
-                <span>Filter 403/geo noise</span>
-              </label>
-            </div>
-            <div class="win-body">
-              <aside class="win-side" aria-label="Trace summary metrics">
-                <div class="side-label">Trace Summary</div>
-                <div class="kpi-card">
-                  <div class="side-label">Actionable Issues</div>
-                  <div class="kpi-val" id="kpiIssues" style="color:var(--bad);">2</div>
-                  <div class="kpi-note" id="kpiIssuesNote">Silent 400 &amp; 401 beacons</div>
+              <div class="win-body">
+                <aside class="win-side" aria-label="Trace summary metrics">
+                  <div class="side-label">Trace Summary</div>
+                  <div class="kpi-card">
+                    <div class="side-label">Actionable Issues</div>
+                    <div class="kpi-val" id="kpiIssues" style="color:var(--bad);">2</div>
+                    <div class="kpi-note" id="kpiIssuesNote">Silent 400 &amp; 401 beacons</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="side-label">Noise Filtered</div>
+                    <div class="kpi-val" id="kpiNoise" style="color:var(--accent);">2</div>
+                    <div class="kpi-note">403 bot shields &amp; geo popups</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="side-label">Store Passwords</div>
+                    <div class="kpi-val" style="color:var(--ok);">0</div>
+                    <div class="kpi-note">Public storefront check only</div>
+                  </div>
+                </aside>
+                <div class="trace-main">
+                  <table class="trace-table">
+                    <thead>
+                      <tr>
+                        <th>Step</th>
+                        <th>Signal / Endpoint</th>
+                        <th>Status</th>
+                        <th>Classification</th>
+                      </tr>
+                    </thead>
+                    <tbody id="traceRows"></tbody>
+                  </table>
+                  <div class="trace-summary" id="traceSummary"></div>
                 </div>
-                <div class="kpi-card">
-                  <div class="side-label">Noise Filtered</div>
-                  <div class="kpi-val" id="kpiNoise" style="color:var(--accent);">2</div>
-                  <div class="kpi-note">403 bot shields &amp; geo popups</div>
-                </div>
-                <div class="kpi-card">
-                  <div class="side-label">Store Passwords</div>
-                  <div class="kpi-val" style="color:var(--ok);">0</div>
-                  <div class="kpi-note">Public storefront check only</div>
-                </div>
-              </aside>
-              <div class="trace-main">
-                <table class="trace-table">
-                  <thead>
-                    <tr>
-                      <th>Step</th>
-                      <th>Signal / Endpoint</th>
-                      <th>Status</th>
-                      <th>Classification</th>
-                    </tr>
-                  </thead>
-                  <tbody id="traceRows"></tbody>
-                </table>
-                <div class="trace-summary" id="traceSummary"></div>
               </div>
             </div>
           </div>
@@ -610,7 +1025,7 @@
           <p class="sec-sub">Paste any <code>facebook.com/tr</code> URLs or DevTools network lines. Nothing leaves your browser.</p>
         </div>
 
-        <div class="checker-card">
+        <div class="glass-panel checker-card">
           <div>
             <label for="logInput" class="side-label" style="display:block;margin-bottom:8px;">Network log / URLs</label>
             <textarea id="logInput" class="checker-textarea" placeholder="Paste facebook.com/tr URLs or lines containing HTTP 400/401/404/5xx..."></textarea>
@@ -635,7 +1050,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: DIAGNOSTIC PIPELINE DIAGRAM -->
+    <!-- DIAGNOSTIC PIPELINE DIAGRAM -->
     <section class="block" id="pipeline">
       <div class="wrap">
         <div class="sec-head">
@@ -646,89 +1061,86 @@
           <p class="sec-sub">Automated scanners bury real bugs under proxy blocks. Our trace isolates only failures that affect event delivery, deduplication, or upsell widgets.</p>
         </div>
 
-        <div class="diagram-card" id="diagramCard">
+        <div class="glass-panel diagram-card" id="diagramCard">
           <div class="diagram-top">
-            <span class="diagram-caption">pipeline://shopify-pdp -> meta-pixel -> capi-dedup -> beacon-alert</span>
+            <span class="diagram-caption">pipeline://shopify-pdp -&gt; meta-pixel -&gt; capi-dedup -&gt; beacon-alert</span>
             <button class="pause-btn" id="pausePipe" type="button" aria-pressed="false">Pause flow</button>
           </div>
           <svg class="pipe-svg" viewBox="0 0 1120 190" fill="none" role="img" aria-label="Six-step Shopify tracking diagnostic flow from product page to alert report">
             <defs>
               <linearGradient id="nodeBg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#192235"/>
-                <stop offset="100%" stop-color="#111726"/>
+                <stop offset="0%" style="stop-color:var(--node-top)"/>
+                <stop offset="100%" style="stop-color:var(--node-bot)"/>
               </linearGradient>
             </defs>
-            <!-- Connector tracks -->
-            <line x1="168" y1="95" x2="212" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
-            <line x1="358" y1="95" x2="402" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
-            <line x1="548" y1="95" x2="592" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
-            <line x1="738" y1="95" x2="782" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
-            <line x1="928" y1="95" x2="972" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
-            <!-- Animated signal pulses -->
-            <line class="signal-line" x1="168" y1="95" x2="212" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
-            <line class="signal-line" x1="358" y1="95" x2="402" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
-            <line class="signal-line" x1="548" y1="95" x2="592" y2="95" stroke="#38d996" stroke-width="2.5"/>
-            <line class="signal-line" x1="738" y1="95" x2="782" y2="95" stroke="#f6b74c" stroke-width="2.5"/>
-            <line class="signal-line" x1="928" y1="95" x2="972" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
+            <line class="pipe-track" x1="168" y1="95" x2="212" y2="95"/>
+            <line class="pipe-track" x1="358" y1="95" x2="402" y2="95"/>
+            <line class="pipe-track" x1="548" y1="95" x2="592" y2="95"/>
+            <line class="pipe-track" x1="738" y1="95" x2="782" y2="95"/>
+            <line class="pipe-track" x1="928" y1="95" x2="972" y2="95"/>
+            <line class="signal-line" x1="168" y1="95" x2="212" y2="95" stroke="#06b6d4" stroke-width="2.6"/>
+            <line class="signal-line" x1="358" y1="95" x2="402" y2="95" stroke="#0ea5e9" stroke-width="2.6"/>
+            <line class="signal-line" x1="548" y1="95" x2="592" y2="95" stroke="#10b981" stroke-width="2.6"/>
+            <line class="signal-line" x1="738" y1="95" x2="782" y2="95" stroke="#f59e0b" stroke-width="2.6"/>
+            <line class="signal-line" x1="928" y1="95" x2="972" y2="95" stroke="#fb7185" stroke-width="2.6"/>
 
-            <!-- Nodes -->
             <g transform="translate(22,42)">
-              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
-              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">01 · ENTRY</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Shopify PDP</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">390x844 mobile</text>
+              <rect class="pipe-node-rect" width="146" height="106" rx="14"/>
+              <text x="16" y="34" fill="#0284c7" font-family="DM Mono, monospace" font-size="11">01 · ENTRY</text>
+              <text class="pipe-node-title" x="16" y="62">Shopify PDP</text>
+              <text class="pipe-node-sub" x="16" y="84">390x844 mobile</text>
             </g>
             <g transform="translate(212,42)">
-              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
-              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">02 · PRIVACY</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Consent Gate</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">Opt-in vs opt-out</text>
+              <rect class="pipe-node-rect" width="146" height="106" rx="14"/>
+              <text x="16" y="34" fill="#0284c7" font-family="DM Mono, monospace" font-size="11">02 · PRIVACY</text>
+              <text class="pipe-node-title" x="16" y="62">Consent Gate</text>
+              <text class="pipe-node-sub" x="16" y="84">Opt-in vs opt-out</text>
             </g>
             <g transform="translate(402,42)">
-              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(56,217,150,0.35)"/>
-              <text x="16" y="34" fill="#38d996" font-family="DM Mono, monospace" font-size="11">03 · EVENTS</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Meta / Web Pixel</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">ATC &amp; PageView</text>
+              <rect class="pipe-node-rect" width="146" height="106" rx="14" style="stroke:rgba(16,185,129,0.45);"/>
+              <text x="16" y="34" fill="#059669" font-family="DM Mono, monospace" font-size="11">03 · EVENTS</text>
+              <text class="pipe-node-title" x="16" y="62">Meta / Web Pixel</text>
+              <text class="pipe-node-sub" x="16" y="84">ATC &amp; PageView</text>
             </g>
             <g transform="translate(592,42)">
-              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
-              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">04 · MATCH</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">CAPI Dedup</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">event_id check</text>
+              <rect class="pipe-node-rect" width="146" height="106" rx="14"/>
+              <text x="16" y="34" fill="#0284c7" font-family="DM Mono, monospace" font-size="11">04 · MATCH</text>
+              <text class="pipe-node-title" x="16" y="62">CAPI Dedup</text>
+              <text class="pipe-node-sub" x="16" y="84">event_id check</text>
             </g>
             <g transform="translate(782,42)">
-              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(246,183,76,0.35)"/>
-              <text x="16" y="34" fill="#f6b74c" font-family="DM Mono, monospace" font-size="11">05 · BEACONS</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Upsell APIs</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">400/401/404/5xx</text>
+              <rect class="pipe-node-rect" width="146" height="106" rx="14" style="stroke:rgba(245,158,11,0.48);"/>
+              <text x="16" y="34" fill="#b45309" font-family="DM Mono, monospace" font-size="11">05 · BEACONS</text>
+              <text class="pipe-node-title" x="16" y="62">Upsell APIs</text>
+              <text class="pipe-node-sub" x="16" y="84">400/401/404/5xx</text>
             </g>
             <g transform="translate(972,42)">
-              <rect width="126" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(90,185,252,0.42)"/>
-              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">06 · SPEC</text>
-              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Fix Ticket</text>
-              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">48h report</text>
+              <rect class="pipe-node-rect" width="126" height="106" rx="14" style="stroke:rgba(251,113,133,0.48);"/>
+              <text x="16" y="34" fill="#be123c" font-family="DM Mono, monospace" font-size="11">06 · SPEC</text>
+              <text class="pipe-node-title" x="16" y="62">Fix Kit</text>
+              <text class="pipe-node-sub" x="16" y="84">Instant ZIP</text>
             </g>
           </svg>
         </div>
 
         <div class="feature-grid">
-          <article class="feat-card">
+          <article class="glass-panel feat-card">
             <div class="feat-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3>Zero Store Passwords</h3>
             <p>Everything runs against your public storefront URL. No admin logins, no collaborator invites, no customer payment data ever required.</p>
           </article>
-          <article class="feat-card">
+          <article class="glass-panel feat-card">
             <div class="feat-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
             </div>
             <h3>Noise Stripped Out</h3>
             <p>We separate real HTTP 400/401/404/5xx config defects from datacenter 403/429 bot shields and regional shipping popups before you read a line.</p>
           </article>
-          <article class="feat-card">
+          <article class="glass-panel feat-card">
             <div class="feat-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
             </div>
             <h3>Prioritized Fix Spec</h3>
             <p>You receive concrete reproduction steps, exact endpoint URLs, safe theme rollback instructions, and SHA-256 checksums inside the v2.0 kit.</p>
@@ -737,7 +1149,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 3: REAL 10-STORE BENCHMARK -->
+    <!-- REAL 10-STORE BENCHMARK -->
     <section class="block" id="benchmark">
       <div class="wrap">
         <div class="sec-head">
@@ -748,7 +1160,7 @@
           <p class="sec-sub">Real measurements across 10 US DTC product pages — zero invented stats, zero layout fear-mongering.</p>
         </div>
 
-        <div class="metrics-row">
+        <div class="glass-panel metrics-row">
           <div class="metric-cell">
             <div class="metric-num ok">0%</div>
             <div class="metric-label">Fake Layout Defects</div>
@@ -772,7 +1184,7 @@
         </div>
 
         <div class="split-proof">
-          <div class="proof-box">
+          <div class="glass-panel proof-box">
             <h3><span class="badge badge-bad">Actionable</span> Config failures worth fixing</h3>
             <ul class="proof-list">
               <li><span>•</span><span>Store A (Pet Care): upsell widget settings returned <code>HTTP 400</code> with an empty widget ID, plus analytics endpoint returned <code>HTTP 401</code>.</span></li>
@@ -780,7 +1192,7 @@
               <li><span>•</span><span>Active Meta advertiser test: browser fired <code>PageView</code> 3 times with zero browser <code>AddToCart</code> event (double-checked against Web Pixels).</span></li>
             </ul>
           </div>
-          <div class="proof-box">
+          <div class="glass-panel proof-box">
             <h3><span class="badge badge-noise">Filtered</span> Scanner noise we never bill for</h3>
             <ul class="proof-list">
               <li><span>•</span><span>Datacenter <code>HTTP 403/429</code> bot-protection blocks on Shop Pay hop checks or analytics proxies.</span></li>
@@ -792,7 +1204,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 4: PRICING & AGENCY PARTNER -->
+    <!-- PRICING (PURE DIGITAL PIPELINE) -->
     <section class="block" id="pricing">
       <div class="wrap">
         <div class="sec-head">
@@ -804,7 +1216,7 @@
         </div>
 
         <div class="pricing-grid">
-          <article class="price-card featured">
+          <article class="glass-panel price-card featured">
             <div>
               <div class="tier-top">
                 <span class="tier-name">Self-Serve Kit v2.0</span>
@@ -823,7 +1235,7 @@
             <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
           </article>
 
-          <article class="price-card">
+          <article class="glass-panel price-card">
             <div>
               <div class="tier-top">
                 <span class="tier-name">Automated Monitor</span>
@@ -846,35 +1258,35 @@
         <div class="agency-band">
           <div>
             <h3>Boutique Meta-Ads Agencies (3–15 Shopify Clients)</h3>
-            <p>Request a free white-label tracking-health trace on one client storefront. Referred monitoring subscriptions earn <strong>25% recurring revenue share</strong> every month.</p>
+            <p>Request early access to our automated tracking-health monitor and earn <strong>25% recurring revenue share</strong> on every active referred subscription.</p>
           </div>
-          <a class="btn btn-ghost" href="mailto:abhishek2305soni@gmail.com?subject=Agency%20Pilot%20Tracking%20Trace">Request free pilot</a>
+          <a class="btn btn-ghost" href="mailto:abhishek2305soni@gmail.com?subject=Agency%20Partner%20Waitlist">Join partner list</a>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 5: FAQ -->
+    <!-- FAQ -->
     <section class="block" id="faq">
       <div class="wrap faq-grid">
         <div>
           <div class="eyebrow">Scope &amp; clarity</div>
           <h2>Straight answers before you pay</h2>
-          <p class="sec-sub" style="margin-top:14px;">Questions before ordering? Email <a href="mailto:abhishek2305soni@gmail.com" style="color:var(--accent);text-decoration:none;">abhishek2305soni@gmail.com</a> directly.</p>
+          <p class="sec-sub" style="margin-top:14px;">Questions before ordering? Email <a href="mailto:abhishek2305soni@gmail.com" style="color:var(--accent);text-decoration:none;font-weight:500;">abhishek2305soni@gmail.com</a> directly.</p>
         </div>
         <div class="faq-list">
-          <details class="faq" open>
+          <details class="glass-panel faq" open>
             <summary>Do you need Shopify admin logins or passwords?</summary>
             <p>No. Every check runs read-only against one public storefront URL and one active product page URL. Never send passwords, private API keys, or customer PII.</p>
           </details>
-          <details class="faq">
+          <details class="glass-panel faq">
             <summary>Do you guarantee higher ROAS or lower CPA?</summary>
-            <p>No. We deliver verified detection, diagnosis, and prioritized remediation recommendations for observable storefront tracking and beacon failures. Ad performance depends on creative, bidding, and Meta modeling.</p>
+            <p>No. We deliver verified detection, diagnosis, and prioritized remediation checklists for observable storefront tracking and beacon failures. Ad performance depends on creative, bidding, and Meta modeling.</p>
           </details>
-          <details class="faq">
+          <details class="glass-panel faq">
             <summary>What is the refund and cancellation policy?</summary>
-            <p>Digital kits and delivered custom traces are non-refundable once delivered except for documented non-delivery. Weekly monitoring bills monthly in USD and can be cancelled anytime via your Polar.sh receipt portal before renewal.</p>
+            <p>Digital kits are non-refundable once downloaded except for documented non-delivery. Weekly monitoring bills monthly in USD only once live and can be cancelled anytime via your Polar.sh receipt portal before renewal.</p>
           </details>
-          <details class="faq">
+          <details class="glass-panel faq">
             <summary>Why do you exclude 403/429 errors and geo popups?</summary>
             <p>Automated datacenter crawlers trigger fake Shop Pay 403 blocks and non-US shipping popups. We strip those out so your team fixes only real configuration issues.</p>
           </details>
@@ -887,14 +1299,16 @@
     <div class="wrap">
       <div class="foot-top">
         <a class="brand" href="#top" style="font-size:15px;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="20" height="20" rx="6" fill="#111622" stroke="#5ab9fc" stroke-width="1.6"/>
-            <path d="M6.5 13h2.6l1.7-4.5 2.4 7 1.7-2.5h2.6" stroke="#5ab9fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <span class="brand-mark" style="width:24px;height:24px;border-radius:7px;" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M4 13h3.2l2-5.5 2.8 8.5 2-3h4" stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
           <span>BeaconTrace</span>
         </a>
         <div class="foot-links">
           <a href="#inspector">Inspector</a>
+          <a href="#checker">Free Checker</a>
           <a href="#pipeline">Pipeline</a>
           <a href="#benchmark">Benchmark</a>
           <a href="#pricing">Pricing</a>
@@ -902,12 +1316,137 @@
         </div>
       </div>
       <p class="legal">
-        Scope &amp; Terms: Covers 1 authorized Shopify storefront URL per audit (recommendations only unless separately agreed; zero passwords, private tokens, or customer PII accepted). Every trace reflects a point-in-time browser and network snapshot; app updates, A/B tests, and ad blockers can change results. No ROAS, CPA, or revenue-recovery guarantee implied. Digital kits and delivered traces are non-refundable except documented non-delivery. Contact abhishek2305soni@gmail.com before opening any billing dispute.
+        Scope &amp; Terms: Digital audit kit v2.0 covers diagnostic checklists and optional read-only storefront verification (recommendations only; zero passwords, private tokens, or customer PII accepted). Traces reflect a point-in-time browser and network snapshot; app updates, A/B tests, and ad blockers can change results. No ROAS, CPA, or revenue-recovery guarantee implied. Digital kits are non-refundable once downloaded except documented non-delivery. Contact abhishek2305soni@gmail.com before opening any billing dispute.
       </p>
     </div>
   </footer>
 
   <script>
+    // ============================================================
+    // 1. LIGHT / DARK MODE TOGGLE (Light Mode Default)
+    // ============================================================
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+    const metaTheme = document.getElementById('metaThemeColor');
+
+    function syncThemeUI() {
+      const dark = root.getAttribute('data-theme') === 'dark';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      themeLabel.textContent = dark ? 'Light' : 'Dark';
+      metaTheme.setAttribute('content', dark ? '#070b14' : '#f4f7fc');
+    }
+    syncThemeUI();
+    themeToggle.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('beacontrace-theme', next); } catch (e) {}
+      syncThemeUI();
+    });
+
+    // ============================================================
+    // 2. SCROLL-DRIVEN 3D RAINBOW GLASS DEPTH CHOREOGRAPHY
+    //    Primary "SHOPIFY" word opens & glides forward/back in Z,
+    //    then transitions into "TRACE · 10" as user scrolls down.
+    // ============================================================
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stagePrimary = document.getElementById('stagePrimary');
+    const wordPrimary = document.getElementById('wordPrimary');
+    const stageSecondary = document.getElementById('stageSecondary');
+    const wordSecondary = document.getElementById('wordSecondary');
+    const shard1 = document.getElementById('shard1');
+    const shard2 = document.getElementById('shard2');
+    const shard3 = document.getElementById('shard3');
+    const orbCyan = document.getElementById('orbCyan');
+    const orbMint = document.getElementById('orbMint');
+    const orbCoral = document.getElementById('orbCoral');
+
+    let ticking = false;
+    function updateScrollScene() {
+      ticking = false;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      root.style.setProperty('--scroll-p', p.toFixed(4));
+
+      if (prefersReduced) {
+        stagePrimary.style.transform = 'translate3d(0, -18vh, -100px)';
+        stagePrimary.style.opacity = '0.32';
+        stageSecondary.style.opacity = '0';
+        return;
+      }
+
+      // Primary "SHOPIFY": starts softly recessed behind the Inspector stage edge so hero headline stays razor-sharp,
+      // then opens outward and rushes forward along Z as user scrolls (0 -> 0.35), gliding back cleanly by 0.65.
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      const p1Open = Math.min(1, p / 0.35);
+      const p1Fade = Math.max(0, 1 - Math.max(0, (p - 0.30) / 0.30));
+      const p1Bloom = 0.24 + p1Open * 0.44;
+      const z1 = -190 + p1Open * 330 - Math.max(0, p - 0.35) * 420;
+      const s1 = 0.96 + p1Open * 0.42;
+      const rx1 = 18 - p1Open * 28;
+      const ry1 = -8 + p1Open * 16;
+      const ls1 = -0.02 + p1Open * 0.16;
+      const y1 = -4 + Math.sin(Math.min(1, p / 0.5) * Math.PI) * -14;
+      stagePrimary.style.transform = `translate3d(0, ${y1.toFixed(1)}vh, ${z1.toFixed(0)}px) rotateX(${rx1.toFixed(1)}deg) rotateY(${ry1.toFixed(1)}deg) scale(${s1.toFixed(3)})`;
+      stagePrimary.style.opacity = (p1Fade * p1Bloom * (isDark ? 0.78 : 1.0)).toFixed(3);
+      wordPrimary.style.letterSpacing = `${ls1.toFixed(3)}em`;
+
+      // Secondary "TRACE · 10": emerges from deep Z-background as user scrolls past midpoint.
+      const p2 = Math.min(1, Math.max(0, (p - 0.28) / 0.55));
+      const p2Vis = Math.sin(p2 * Math.PI);
+      const z2 = -360 + p2 * 440;
+      const s2 = 0.80 + p2 * 0.45;
+      const rx2 = -14 + p2 * 26;
+      const ry2 = 10 - p2 * 20;
+      const ls2 = 0.14 - Math.abs(p2 - 0.5) * 0.14;
+      stageSecondary.style.transform = `translate3d(0, ${(12 - p2 * 24).toFixed(1)}vh, ${z2.toFixed(0)}px) rotateX(${rx2.toFixed(1)}deg) rotateY(${ry2.toFixed(1)}deg) scale(${s2.toFixed(3)})`;
+      stageSecondary.style.opacity = (p2Vis * (isDark ? 0.42 : 0.56)).toFixed(3);
+      wordSecondary.style.letterSpacing = `${ls2.toFixed(3)}em`;
+
+      // Floating glass shards glide forward/backward on scroll.
+      shard1.style.transform = `translate3d(${(p * 30).toFixed(1)}px, ${(-p * 90).toFixed(1)}px, ${(p * 120).toFixed(0)}px) rotateZ(${(-10 + p * 26).toFixed(1)}deg) rotateY(${(14 - p * 28).toFixed(1)}deg)`;
+      shard2.style.transform = `translate3d(${(-p * 36).toFixed(1)}px, ${(p * 70).toFixed(1)}px, ${(-40 + p * 160).toFixed(0)}px) rotateZ(${(8 - p * 22).toFixed(1)}deg) rotateX(${(10 - p * 20).toFixed(1)}deg)`;
+      shard3.style.transform = `translate3d(${(p * 42).toFixed(1)}px, ${(-p * 110).toFixed(1)}px, ${(20 + p * 90).toFixed(0)}px) rotateZ(${(-6 + p * 18).toFixed(1)}deg)`;
+
+      // Gentle ambient aura parallax.
+      orbCyan.style.transform = `translate3d(${(p * 48).toFixed(1)}px, ${(p * 90).toFixed(1)}px, 0)`;
+      orbMint.style.transform = `translate3d(${(-p * 44).toFixed(1)}px, ${(-p * 60).toFixed(1)}px, 0)`;
+      orbCoral.style.transform = `translate3d(${(p * 24).toFixed(1)}px, ${(-p * 80).toFixed(1)}px, 0)`;
+    }
+
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateScrollScene);
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    themeToggle.addEventListener('click', () => requestAnimationFrame(updateScrollScene));
+    updateScrollScene();
+
+    // Subtle pointer tilt & specular spotlight on hero Inspector glass frame.
+    const stage = document.querySelector('.stage-outer');
+    if (!prefersReduced) {
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const r = stage.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width;
+        const ny = (e.clientY - r.top) / r.height;
+        stage.style.setProperty('--mx', `${Math.round(nx * 100)}%`);
+        stage.style.setProperty('--my', `${Math.round(ny * 100)}%`);
+        stage.style.setProperty('--ry', `${((nx - 0.5) * 3.2).toFixed(2)}deg`);
+        stage.style.setProperty('--rx', `${((0.5 - ny) * 2.4).toFixed(2)}deg`);
+      });
+      stage.addEventListener('pointerleave', () => {
+        stage.style.setProperty('--rx', '0deg');
+        stage.style.setProperty('--ry', '0deg');
+      });
+    }
+
+    // ============================================================
+    // 3. INTERACTIVE EVENT TRACE INSPECTOR
+    // ============================================================
     const TRACES = {
       storeA: {
         issues: '2',
@@ -973,7 +1512,6 @@
         </tr>
       `).join('');
     }
-
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeTrace = btn.dataset.trace;
@@ -984,15 +1522,9 @@
     filterNoise.addEventListener('change', renderTrace);
     renderTrace();
 
-    // Pointer-reactive cursor spotlight on hero frame (taste-skill dealt moment).
-    const stage = document.querySelector('.stage-outer');
-    stage.addEventListener('pointermove', (e) => {
-      const r = stage.getBoundingClientRect();
-      stage.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
-      stage.style.setProperty('--my', `${Math.round(((e.clientY - r.top) / r.height) * 100)}%`);
-    });
-
-    // Accessible pause control for pulsing pipeline animation.
+    // ============================================================
+    // 4. PIPELINE ANIMATION PAUSE CONTROL
+    // ============================================================
     const diagramCard = document.getElementById('diagramCard');
     const pauseBtn = document.getElementById('pausePipe');
     pauseBtn.addEventListener('click', () => {
@@ -1001,7 +1533,9 @@
       pauseBtn.textContent = paused ? 'Resume flow' : 'Pause flow';
     });
 
-    // Free zero-backend client-side Meta Pixel / CAPI & beacon log checker.
+    // ============================================================
+    // 5. FREE ZERO-BACKEND PIXEL/CAPI & BEACON LOG CHECKER
+    // ============================================================
     const SAMPLE_LOG = [
       'GET https://www.facebook.com/tr/?id=123456&ev=PageView',
       'GET https://www.facebook.com/tr/?id=123456&ev=PageView',
