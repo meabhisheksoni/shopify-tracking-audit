@@ -378,8 +378,8 @@
 
     /* PRICING */
     .pricing-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
-      align-items: stretch;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
+      align-items: stretch; max-width: 900px; margin: 0 auto;
     }
     .price-card {
       display: flex; flex-direction: column; justify-content: space-between;
@@ -493,7 +493,7 @@
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="nav-cta" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Trace</a>
+      <a class="nav-cta" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Kit</a>
     </div>
   </header>
 
@@ -511,7 +511,7 @@
             Inspect real Add-to-Cart to Checkout signals, Meta Pixel deduplication, consent-banner blocking, and silent HTTP 400/401 upsell beacons — without datacenter false positives.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Custom Trace</a>
+            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
             <a class="btn btn-ghost" href="#pricing">Compare plans</a>
           </div>
         </div>
@@ -735,56 +735,38 @@
         <div class="sec-head">
           <div>
             <div class="eyebrow">Simple USD pricing · Powered by Polar.sh</div>
-            <h2>Start with a kit, a 48h live trace, or weekly monitoring</h2>
+            <h2>Instant digital kit or automated weekly monitoring</h2>
           </div>
-          <p class="sec-sub">Clear deliverables, zero passwords required, and merchant-of-record tax invoicing handled automatically by Polar.sh.</p>
+          <p class="sec-sub">100% digital software and diagnostic deliverables — instant checkout, zero store passwords, tax invoicing handled by Polar.sh.</p>
         </div>
 
         <div class="pricing-grid">
-          <article class="price-card">
+          <article class="price-card featured">
             <div>
               <div class="tier-top">
                 <span class="tier-name">Self-Serve Kit v2.0</span>
+                <span class="tier-pill">Instant download</span>
               </div>
               <div class="tier-price">$149 <span>one-time</span></div>
-              <p class="tier-desc">Instant digital diagnostic pack for teams auditing tracking in-house.</p>
+              <p class="tier-desc">Instant digital diagnostic pack for teams auditing Shopify-to-Meta tracking in-house.</p>
               <ul class="tier-list">
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Meta Pixel &amp; CAPI deduplication checklist</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Cookie-consent gating verification guide</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Safe Shopify theme rollback instructions</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>10-store benchmark PDF + optional tracer script</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>10-store benchmark PDF + Playwright tracer script</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>SHA-256 delivery manifest included</span></li>
               </ul>
             </div>
-            <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
-          </article>
-
-          <article class="price-card featured">
-            <div>
-              <div class="tier-top">
-                <span class="tier-name">Done-With-You · 48h</span>
-                <span class="tier-pill">Most chosen</span>
-              </div>
-              <div class="tier-price">$249 <span>one-time</span></div>
-              <p class="tier-desc">We inspect your live storefront flow and ship an agency-ready fix spec.</p>
-              <ul class="tier-list">
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Live Add-to-Cart to Checkout event trace</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>HTTP 400/401/404/5xx upsell beacon review</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Annotated report delivered within 48 hours</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>403/429 bot &amp; geo noise filtered out</span></li>
-                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Includes complete v2.0 Audit Kit ZIP</span></li>
-              </ul>
-            </div>
-            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Custom Trace</a>
+            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
           </article>
 
           <article class="price-card">
             <div>
               <div class="tier-top">
-                <span class="tier-name">Weekly Watchdog</span>
+                <span class="tier-name">Automated Monitor</span>
               </div>
               <div class="tier-price">$79 <span>/month</span></div>
-              <p class="tier-desc">Recurring regression checks after theme edits, promos, or app updates.</p>
+              <p class="tier-desc">Automated weekly software checks after theme edits, promos, or app updates.</p>
               <ul class="tier-list">
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Weekly mobile PDP &amp; cart event check</span></li>
                 <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Alerts on dropped or duplicate events</span></li>
