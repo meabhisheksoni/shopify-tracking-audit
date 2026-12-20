@@ -1,162 +1,959 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Shopify Ad-Tracking Health Audit — Stop Wasting Meta Ad Budget</title>
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="software" />
+  <meta name="theme-color" content="#0a0d14" />
+  <title>Shopify Ad-Tracking Health Audit — Find Broken Tracking Before It Wastes Meta Budget</title>
+  <meta name="description" content="Trace live Shopify Add-to-Cart to Checkout Meta Pixel events, CAPI deduplication, consent-banner gating, and HTTP 400/401 upsell beacon failures without store passwords." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Dealt via taste-skill 2.5.1: palette blue-black-cornflower | type Outfit + DM Mono | hero centred */
     :root {
-      --bg: #0b1020;
-      --card: #121a2f;
-      --border: #24314f;
-      --text: #f4f7fb;
-      --muted: #a6b4cb;
-      --accent: #38bdf8;
-      --amber: #f59e0b;
-      --ok: #34d399;
+      --bg: #0a0d14;
+      --surface: #111622;
+      --surface-2: #161d2e;
+      --surface-hover: #1b2438;
+      --line: rgba(233, 237, 243, 0.09);
+      --line-strong: rgba(233, 237, 243, 0.16);
+      --ink: #e9edf3;
+      --muted: #93a1b8;
+      --dim: #66758f;
+      --accent: #5ab9fc;
+      --accent-ink: #06131f;
+      --ok: #38d996;
+      --warn: #f6b74c;
+      --bad: #ff6b72;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --pill: 999px;
+      --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --wrap: 1220px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       margin: 0;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(160deg, #0b1020 0%, #101830 55%, #091522 100%);
-      color: var(--text);
-      line-height: 1.55;
+      font-family: var(--font-display);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      overflow-x: hidden;
     }
-    .wrap { max-width: 1020px; margin: 0 auto; padding: 52px 20px 72px; }
-    .kicker {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 12px;
+    a { color: inherit; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 100;
+      background: var(--accent); color: var(--accent-ink); padding: 10px 14px; border-radius: 8px; font-weight: 600;
     }
-    h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.02em; max-width: 780px; }
-    .sub { color: var(--muted); font-size: 17px; max-width: 680px; margin: 0 0 36px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; margin-bottom: 42px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 26px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+    .skip-link:focus { left: 16px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--wrap);
+      margin: 0 auto;
+      padding-left: 24px;
+      padding-right: 24px;
     }
-    .card.featured { border-color: var(--amber); }
-    .tier { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-    .price { font-size: 36px; font-weight: 800; margin: 8px 0 14px; }
-    .price span { font-size: 15px; font-weight: 500; color: var(--muted); }
-    ul { margin: 0 0 24px; padding-left: 18px; color: #dbe5f3; font-size: 14px; }
-    li { margin-bottom: 8px; }
-    .btn {
-      display: block;
+
+    /* NAV */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      height: 68px;
+      background: rgba(10, 13, 20, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      height: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -0.02em;
+    }
+    .brand svg { flex-shrink: 0; }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--muted); }
+    .nav-links a {
+      text-decoration: none; transition: color 0.18s var(--ease); position: relative; padding: 6px 0;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 40px; padding: 0 18px; border-radius: var(--pill);
+      background: var(--ink); color: var(--bg);
+      font-size: 13.5px; font-weight: 600; text-decoration: none;
+      transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+    }
+    .nav-cta:hover { background: var(--accent); transform: translateY(-1px); }
+    .nav-cta:active { transform: scale(0.98); }
+
+    /* HERO — x.ai centred window architecture */
+    .hero {
+      position: relative;
+      padding: 68px 0 0;
+      background:
+        radial-gradient(62% 46% at 50% 0%, rgba(90, 185, 252, 0.14) 0%, rgba(90, 185, 252, 0.04) 44%, transparent 74%),
+        linear-gradient(180deg, #0a0d14 0%, #0b0f18 100%);
+      overflow: hidden;
+    }
+    .hero-copy {
+      max-width: 820px;
+      margin: 0 auto;
       text-align: center;
-      padding: 13px 16px;
-      border-radius: 9px;
-      font-weight: 700;
-      text-decoration: none;
-      background: var(--amber);
-      color: #0b1020;
     }
-    .btn.primary { background: var(--accent); color: #081220; }
-    .btn.secondary { background: #1e2a45; color: var(--text); border: 1px solid #304166; }
-    .proof {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 26px;
-      margin-bottom: 24px;
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 32px; padding: 6px 14px; border-radius: var(--pill);
+      background: rgba(90, 185, 252, 0.08);
+      border: 1px solid rgba(90, 185, 252, 0.24);
+      font-family: var(--font-mono); font-size: 12px; color: #b7e0ff;
+      letter-spacing: 0.01em; line-height: 1.25;
     }
-    .proof h2 { margin: 0 0 10px; font-size: 20px; }
-    .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; font-size: 14px; }
-    .check { padding: 14px; border-radius: 10px; background: rgba(52, 211, 153, 0.07); border: 1px solid rgba(52, 211, 153, 0.24); }
-    .check strong { color: var(--ok); display: block; margin-bottom: 4px; }
-    .agency {
-      background: rgba(56, 189, 248, 0.07);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px;
-      padding: 20px 24px;
-      font-size: 14px;
-      color: #dce7f6;
-      margin-bottom: 28px;
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+      box-shadow: 0 0 10px rgba(56, 217, 150, 0.8); flex-shrink: 0;
     }
-    footer { color: var(--muted); font-size: 12.5px; line-height: 1.6; border-top: 1px solid var(--border); padding-top: 18px; }
+    h1 {
+      margin: 22px auto 0;
+      max-width: 22ch;
+      font-size: clamp(36px, 4.9vw, 66px);
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.038em;
+      color: var(--ink);
+    }
+    .lead {
+      margin: 18px auto 0;
+      max-width: 54ch;
+      font-size: clamp(16px, 1.45vw, 19px);
+      line-height: 1.55;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .hero-actions {
+      margin-top: 28px;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 24px; border-radius: var(--pill);
+      font-family: var(--font-display); font-size: 15px; font-weight: 500;
+      text-decoration: none; border: 1px solid transparent; cursor: pointer;
+      transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease);
+    }
+    .btn-primary {
+      background: var(--accent); color: var(--accent-ink); font-weight: 600;
+    }
+    .btn-primary:hover { background: #7ac8ff; transform: translateY(-2px); }
+    .btn-ghost {
+      background: rgba(233, 237, 243, 0.04); color: var(--ink); border-color: var(--line-strong);
+    }
+    .btn-ghost:hover { background: rgba(233, 237, 243, 0.09); border-color: rgba(233, 237, 243, 0.28); transform: translateY(-2px); }
+    .btn:active { transform: scale(0.98); }
+
+    /* HERO LIT FRAME & INTERACTIVE TRACE WINDOW */
+    .stage-outer {
+      margin-top: 44px;
+      position: relative;
+      border-radius: 22px 22px 0 0;
+      padding: 24px 24px 0;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      background:
+        radial-gradient(600px circle at var(--mx, 50%) var(--my, 12%), rgba(90, 185, 252, 0.14), transparent 58%),
+        linear-gradient(180deg, rgba(19, 24, 36, 0.92) 0%, rgba(10, 13, 20, 0.98) 100%);
+    }
+    .app-window {
+      border-radius: 14px 14px 0 0;
+      border: 1px solid var(--line-strong);
+      border-bottom: 0;
+      background: #0c101a;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .win-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: #111726;
+      border-bottom: 1px solid var(--line);
+    }
+    .win-dots { display: flex; align-items: center; gap: 7px; }
+    .win-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(233, 237, 243, 0.18); display: block; }
+    .win-title { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+    .win-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+      background: transparent; border: 1px solid transparent; border-radius: 8px;
+      padding: 6px 12px; cursor: pointer; min-height: 34px;
+      transition: all 0.16s var(--ease);
+    }
+    .tab-btn:hover { color: var(--ink); background: rgba(233, 237, 243, 0.05); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--ink); background: rgba(90, 185, 252, 0.12); border-color: rgba(90, 185, 252, 0.34);
+    }
+    .win-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+      cursor: pointer; user-select: none;
+    }
+    .win-toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    .win-body {
+      display: grid; grid-template-columns: 270px 1fr; min-height: 300px;
+    }
+    .win-side {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      background: rgba(10, 13, 20, 0.55);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .side-label {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--dim);
+    }
+    .kpi-card {
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--line);
+    }
+    .kpi-val {
+      font-family: var(--font-mono); font-size: 22px; font-weight: 500;
+      font-variant-numeric: tabular-nums; margin-top: 2px;
+    }
+    .kpi-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .trace-main { padding: 14px 18px 26px; overflow-x: auto; }
+    .trace-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; }
+    .trace-table th {
+      text-align: left; padding: 9px 10px; color: var(--dim); font-weight: 500;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--line);
+    }
+    .trace-table td {
+      padding: 11px 10px; border-bottom: 1px solid rgba(233, 237, 243, 0.055);
+      color: var(--ink); vertical-align: middle;
+    }
+    .trace-row.noise { opacity: 0.52; }
+    .trace-row.noise.hidden-noise { display: none; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: var(--pill); font-size: 11px; font-weight: 500; white-space: nowrap;
+    }
+    .badge-ok { background: rgba(56, 217, 150, 0.12); color: #7ef0bf; border: 1px solid rgba(56, 217, 150, 0.28); }
+    .badge-warn { background: rgba(246, 183, 76, 0.12); color: #ffd485; border: 1px solid rgba(246, 183, 76, 0.28); }
+    .badge-bad { background: rgba(255, 107, 114, 0.13); color: #ffa3a8; border: 1px solid rgba(255, 107, 114, 0.30); }
+    .badge-noise { background: rgba(147, 161, 184, 0.11); color: #b4c0d2; border: 1px solid rgba(147, 161, 184, 0.2); }
+    .trace-summary {
+      margin-top: 14px; padding: 11px 14px; border-radius: 10px;
+      background: rgba(90, 185, 252, 0.06); border: 1px solid rgba(90, 185, 252, 0.18);
+      font-size: 13px; color: #cfe8fb;
+    }
+
+    /* SECTIONS */
+    section.block {
+      padding: 96px 0;
+      border-top: 1px solid var(--line);
+    }
+    .sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+      margin-bottom: 44px; flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 12px; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(28px, 3.4vw, 44px);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 22ch;
+    }
+    .sec-sub {
+      margin: 0; max-width: 44ch; font-size: 16px; color: var(--muted); line-height: 1.55;
+    }
+
+    /* PIPELINE DIAGRAM */
+    .diagram-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--surface) 0%, #0d121d 100%);
+      padding: 28px 28px 24px;
+      position: relative;
+    }
+    .diagram-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .diagram-caption { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+    .pause-btn {
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+      background: transparent; border: 1px solid var(--line-strong); border-radius: var(--pill);
+      padding: 6px 14px; cursor: pointer; min-height: 32px;
+      transition: color 0.16s, border-color 0.16s;
+    }
+    .pause-btn:hover { color: var(--ink); border-color: var(--accent); }
+    .pipe-svg { width: 100%; height: auto; display: block; }
+    @keyframes signalMove {
+      from { stroke-dashoffset: 48; }
+      to { stroke-dashoffset: 0; }
+    }
+    .signal-line {
+      stroke-dasharray: 7 17;
+      animation: signalMove 2.6s linear infinite;
+    }
+    .diagram-card.paused .signal-line { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) {
+      .signal-line { animation: none; stroke-dasharray: none; }
+    }
+
+    .feature-grid {
+      margin-top: 22px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    .feat-card {
+      padding: 24px; border-radius: var(--radius-md);
+      background: var(--surface); border: 1px solid var(--line);
+      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+    .feat-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .feat-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(90, 185, 252, 0.1); border: 1px solid rgba(90, 185, 252, 0.24);
+      color: var(--accent); margin-bottom: 16px;
+    }
+    .feat-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; letter-spacing: -0.015em; }
+    .feat-card p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+
+    /* BENCHMARK */
+    .metrics-row {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden;
+      background: var(--surface);
+    }
+    .metric-cell {
+      padding: 28px 24px; border-right: 1px solid var(--line);
+    }
+    .metric-cell:last-child { border-right: 0; }
+    .metric-num {
+      font-family: var(--font-mono); font-size: clamp(32px, 3vw, 44px); font-weight: 500;
+      letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+    }
+    .metric-num.ok { color: var(--ok); }
+    .metric-num.warn { color: var(--warn); }
+    .metric-num.accent { color: var(--accent); }
+    .metric-label { font-size: 14.5px; font-weight: 500; margin-top: 8px; }
+    .metric-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .split-proof {
+      margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    .proof-box {
+      padding: 24px; border-radius: var(--radius-md);
+      background: var(--surface); border: 1px solid var(--line);
+    }
+    .proof-box h3 { margin: 0 0 12px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .proof-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; color: var(--muted); }
+    .proof-list li { display: flex; gap: 10px; align-items: flex-start; }
+    .proof-list code {
+      font-family: var(--font-mono); font-size: 12px; color: var(--ink);
+      background: rgba(233, 237, 243, 0.06); padding: 1px 6px; border-radius: 5px;
+    }
+
+    /* PRICING */
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+      align-items: stretch;
+    }
+    .price-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 30px 26px; border-radius: var(--radius-lg);
+      background: var(--surface); border: 1px solid var(--line);
+      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+    .price-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .price-card.featured {
+      background: linear-gradient(180deg, rgba(90, 185, 252, 0.08) 0%, var(--surface) 44%);
+      border-color: rgba(90, 185, 252, 0.42);
+    }
+    .tier-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tier-name { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+    .tier-pill {
+      font-family: var(--font-mono); font-size: 11px; color: var(--accent-ink);
+      background: var(--accent); padding: 3px 9px; border-radius: var(--pill); font-weight: 500;
+    }
+    .tier-price {
+      font-family: var(--font-mono); font-size: 46px; font-weight: 500;
+      letter-spacing: -0.04em; margin: 14px 0 6px; font-variant-numeric: tabular-nums;
+    }
+    .tier-price span { font-size: 15px; color: var(--muted); font-family: var(--font-display); letter-spacing: 0; }
+    .tier-desc { font-size: 14.5px; color: var(--muted); margin: 0 0 22px; }
+    .tier-list { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #d5dfed; }
+    .tier-list li { display: flex; align-items: flex-start; gap: 9px; }
+    .tier-list svg { flex-shrink: 0; margin-top: 3px; color: var(--ok); }
+    .price-card .btn { width: 100%; }
+
+    .agency-band {
+      margin-top: 22px;
+      padding: 28px 30px; border-radius: var(--radius-lg);
+      border: 1px solid rgba(90, 185, 252, 0.28);
+      background: linear-gradient(90deg, rgba(90, 185, 252, 0.08) 0%, rgba(17, 22, 34, 0.9) 100%);
+      display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    }
+    .agency-band h3 { margin: 0 0 6px; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+    .agency-band p { margin: 0; font-size: 14.5px; color: var(--muted); max-width: 58ch; }
+
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: 0.9fr 1.3fr; gap: 40px; align-items: start; }
+    .faq-list { display: grid; gap: 10px; }
+    details.faq {
+      border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface);
+      padding: 18px 20px; transition: border-color 0.18s var(--ease);
+    }
+    details.faq[open] { border-color: rgba(90, 185, 252, 0.34); }
+    details.faq summary {
+      cursor: pointer; list-style: none; font-size: 15.5px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; font-family: var(--font-mono); color: var(--accent); font-size: 18px; }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { margin: 12px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.6; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 40px 0 56px;
+      color: var(--muted); font-size: 13px; line-height: 1.65;
+    }
+    .foot-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .foot-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .foot-links a { color: var(--muted); text-decoration: none; }
+    .foot-links a:hover { color: var(--ink); }
+    .legal { max-width: 92ch; color: var(--dim); font-size: 12.5px; margin: 0; }
+
+    /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .win-body { grid-template-columns: 1fr; }
+      .win-side { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; }
+      .win-side .kpi-card { flex: 1 1 160px; }
+      .feature-grid, .pricing-grid { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+      .metric-cell:nth-child(2) { border-right: 0; }
+      .metric-cell:nth-child(1), .metric-cell:nth-child(2) { border-bottom: 1px solid var(--line); }
+      .split-proof, .faq-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 44px; }
+      .stage-outer { padding: 14px 12px 0; margin-top: 32px; }
+      .hero-actions .btn { width: 100%; }
+      .metrics-row { grid-template-columns: 1fr; }
+      .metric-cell { border-right: 0; border-bottom: 1px solid var(--line); }
+      .metric-cell:last-child { border-bottom: 0; }
+      section.block { padding: 68px 0; }
+    }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <span class="kicker">For US Shopify DTC Brands &amp; Boutique Meta-Ads Agencies</span>
-    <h1>Find Broken Shopify Ad Tracking Before It Silently Wastes Your Meta Budget</h1>
-    <p class="sub">
-      We verify Add-to-Cart to Checkout event delivery, Meta Pixel and CAPI deduplication, consent-banner blocking, and silent HTTP 400/401 upsell or analytics beacon failures with zero store passwords required.
-    </p>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-    <section class="grid" aria-label="Pricing tiers">
-      <article class="card">
-        <div>
-          <div class="tier">Self-Serve Audit Kit v2.0</div>
-          <div class="price">$149 <span>one-time</span></div>
-          <ul>
-            <li>Meta Pixel &amp; CAPI deduplication checklist</li>
-            <li>Cookie-consent gating verification guide</li>
-            <li>Safe Shopify theme rollback steps</li>
-            <li>Anonymized 10-store benchmark report PDF</li>
-            <li>Optional read-only diagnostic script + SHA-256 manifest</li>
-          </ul>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="#111622" stroke="#5ab9fc" stroke-width="1.6"/>
+          <path d="M6.5 13h2.6l1.7-4.5 2.4 7 1.7-2.5h2.6" stroke="#5ab9fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>BeaconTrace</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#inspector">Inspector</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="nav-cta" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Trace</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- SCREEN 1: CENTRED HERO + LIVE INTERACTIVE TRACE WINDOW -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-copy">
+          <div class="pill">
+            <span class="dot-live" aria-hidden="true"></span>
+            <span>10-store benchmark · Zero passwords</span>
+          </div>
+          <h1>Find broken Shopify ad tracking before it burns budget</h1>
+          <p class="lead">
+            Inspect real Add-to-Cart to Checkout signals, Meta Pixel deduplication, consent-banner blocking, and silent HTTP 400/401 upsell beacons — without datacenter false positives.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Custom Trace</a>
+            <a class="btn btn-ghost" href="#pricing">Compare plans</a>
+          </div>
         </div>
-        <a class="btn primary" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
-      </article>
 
-      <article class="card featured">
-        <div>
-          <div class="tier">Done-With-You · 48h Delivery</div>
-          <div class="price">$249 <span>one-time</span></div>
-          <ul>
-            <li>Live Add-to-Cart to Checkout event trace</li>
-            <li>HTTP 400/401/404/5xx upsell beacon review</li>
-            <li>Annotated report &amp; agency-ready fix spec</li>
-            <li>Datacenter 403/429 &amp; geo-popup noise excluded</li>
-            <li>Includes full v2.0 Audit Kit ZIP</li>
-          </ul>
+        <div class="stage-outer" id="inspector">
+          <div class="app-window">
+            <div class="win-bar">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <span class="win-title">event-trace-inspector · 390x844 mobile</span>
+              </div>
+              <div class="win-tabs" role="tablist" aria-label="Sample live traces">
+                <button class="tab-btn" role="tab" aria-selected="true" data-trace="storeA">Store A · 400/401</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-trace="storeB">Store B · 3x PageView</button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-trace="clean">Clean CAPI</button>
+              </div>
+              <label class="win-toggle">
+                <input type="checkbox" id="filterNoise" checked />
+                <span>Filter 403/geo noise</span>
+              </label>
+            </div>
+            <div class="win-body">
+              <aside class="win-side" aria-label="Trace summary metrics">
+                <div class="side-label">Trace Summary</div>
+                <div class="kpi-card">
+                  <div class="side-label">Actionable Issues</div>
+                  <div class="kpi-val" id="kpiIssues" style="color:var(--bad);">2</div>
+                  <div class="kpi-note" id="kpiIssuesNote">Silent 400 &amp; 401 beacons</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="side-label">Noise Filtered</div>
+                  <div class="kpi-val" id="kpiNoise" style="color:var(--accent);">2</div>
+                  <div class="kpi-note">403 bot shields &amp; geo popups</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="side-label">Store Passwords</div>
+                  <div class="kpi-val" style="color:var(--ok);">0</div>
+                  <div class="kpi-note">Public storefront check only</div>
+                </div>
+              </aside>
+              <div class="trace-main">
+                <table class="trace-table">
+                  <thead>
+                    <tr>
+                      <th>Step</th>
+                      <th>Signal / Endpoint</th>
+                      <th>Status</th>
+                      <th>Classification</th>
+                    </tr>
+                  </thead>
+                  <tbody id="traceRows"></tbody>
+                </table>
+                <div class="trace-summary" id="traceSummary"></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <a class="btn" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Custom Trace</a>
-      </article>
-
-      <article class="card">
-        <div>
-          <div class="tier">Weekly Watchdog</div>
-          <div class="price">$79 <span>/month</span></div>
-          <ul>
-            <li>Weekly mobile PDP &amp; cart event check</li>
-            <li>Email alerts on dropped or duplicate events</li>
-            <li>HTTP 400/401/404/5xx beacon regression checks</li>
-            <li>Cancel anytime via Polar receipt portal</li>
-            <li>25% recurring rev-share for agency partners</li>
-          </ul>
-        </div>
-        <a class="btn secondary" href="https://buy.polar.sh/polar_cl_p8BkLv1Bw8cA8EbkZxFZHoqSPBTtGg6C1g0qv3x04zU" target="_blank" rel="noopener">Start $79/mo Monitor</a>
-      </article>
-    </section>
-
-    <section class="proof">
-      <h2>What Our Benchmark Actually Found (10 Live US Shopify Stores)</h2>
-      <div class="checks">
-        <div class="check"><strong>0% Fake Layout Noise</strong>Clean themes had zero overflow or blocked buttons once regional popups were excluded.</div>
-        <div class="check"><strong>20% Real 400/401 Beacons</strong>Empty upsell widget IDs (HTTP 400) and expired analytics tokens (HTTP 401) silently failing.</div>
-        <div class="check"><strong>60% Runtime JS Errors</strong>Verified uncaught storefront errors reviewed for checkout and attribution impact.</div>
       </div>
     </section>
 
-    <section class="agency">
-      <strong>Boutique Meta-Ads Agencies (3–15 Shopify Clients):</strong> Request a free white-label tracking-health trace on one client storefront. Referred monitoring subscriptions earn <strong>25% recurring revenue share</strong>. Write <strong>abhishek2305soni@gmail.com</strong> with one public storefront URL (no passwords or PII).
+    <!-- SCREEN 2: DIAGNOSTIC PIPELINE DIAGRAM -->
+    <section class="block" id="pipeline">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">How the trace works</div>
+            <h2>Every ad click checked from PDP tap to beacon response</h2>
+          </div>
+          <p class="sec-sub">Automated scanners bury real bugs under proxy blocks. Our trace isolates only failures that affect event delivery, deduplication, or upsell widgets.</p>
+        </div>
+
+        <div class="diagram-card" id="diagramCard">
+          <div class="diagram-top">
+            <span class="diagram-caption">pipeline://shopify-pdp -> meta-pixel -> capi-dedup -> beacon-alert</span>
+            <button class="pause-btn" id="pausePipe" type="button" aria-pressed="false">Pause flow</button>
+          </div>
+          <svg class="pipe-svg" viewBox="0 0 1120 190" fill="none" role="img" aria-label="Six-step Shopify tracking diagnostic flow from product page to alert report">
+            <defs>
+              <linearGradient id="nodeBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#192235"/>
+                <stop offset="100%" stop-color="#111726"/>
+              </linearGradient>
+            </defs>
+            <!-- Connector tracks -->
+            <line x1="168" y1="95" x2="212" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
+            <line x1="358" y1="95" x2="402" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
+            <line x1="548" y1="95" x2="592" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
+            <line x1="738" y1="95" x2="782" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
+            <line x1="928" y1="95" x2="972" y2="95" stroke="rgba(233,237,243,0.16)" stroke-width="2"/>
+            <!-- Animated signal pulses -->
+            <line class="signal-line" x1="168" y1="95" x2="212" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
+            <line class="signal-line" x1="358" y1="95" x2="402" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
+            <line class="signal-line" x1="548" y1="95" x2="592" y2="95" stroke="#38d996" stroke-width="2.5"/>
+            <line class="signal-line" x1="738" y1="95" x2="782" y2="95" stroke="#f6b74c" stroke-width="2.5"/>
+            <line class="signal-line" x1="928" y1="95" x2="972" y2="95" stroke="#5ab9fc" stroke-width="2.5"/>
+
+            <!-- Nodes -->
+            <g transform="translate(22,42)">
+              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
+              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">01 · ENTRY</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Shopify PDP</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">390x844 mobile</text>
+            </g>
+            <g transform="translate(212,42)">
+              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
+              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">02 · PRIVACY</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Consent Gate</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">Opt-in vs opt-out</text>
+            </g>
+            <g transform="translate(402,42)">
+              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(56,217,150,0.35)"/>
+              <text x="16" y="34" fill="#38d996" font-family="DM Mono, monospace" font-size="11">03 · EVENTS</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Meta / Web Pixel</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">ATC &amp; PageView</text>
+            </g>
+            <g transform="translate(592,42)">
+              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(233,237,243,0.14)"/>
+              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">04 · MATCH</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">CAPI Dedup</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">event_id check</text>
+            </g>
+            <g transform="translate(782,42)">
+              <rect width="146" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(246,183,76,0.35)"/>
+              <text x="16" y="34" fill="#f6b74c" font-family="DM Mono, monospace" font-size="11">05 · BEACONS</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Upsell APIs</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">400/401/404/5xx</text>
+            </g>
+            <g transform="translate(972,42)">
+              <rect width="126" height="106" rx="14" fill="url(#nodeBg)" stroke="rgba(90,185,252,0.42)"/>
+              <text x="16" y="34" fill="#5ab9fc" font-family="DM Mono, monospace" font-size="11">06 · SPEC</text>
+              <text x="16" y="62" fill="#e9edf3" font-family="Outfit, sans-serif" font-size="16" font-weight="500">Fix Ticket</text>
+              <text x="16" y="84" fill="#93a1b8" font-family="DM Mono, monospace" font-size="11">48h report</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Zero Store Passwords</h3>
+            <p>Everything runs against your public storefront URL. No admin logins, no collaborator invites, no customer payment data ever required.</p>
+          </article>
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+            </div>
+            <h3>Noise Stripped Out</h3>
+            <p>We separate real HTTP 400/401/404/5xx config defects from datacenter 403/429 bot shields and regional shipping popups before you read a line.</p>
+          </article>
+          <article class="feat-card">
+            <div class="feat-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+            </div>
+            <h3>Prioritized Fix Spec</h3>
+            <p>You receive concrete reproduction steps, exact endpoint URLs, safe theme rollback instructions, and SHA-256 checksums inside the v2.0 kit.</p>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <footer>
-      <strong>Scope &amp; Terms:</strong> Each audit covers 1 authorized Shopify storefront URL (recommendations only unless separately agreed; no passwords, private tokens, or customer PII required). Traces are point-in-time browser/network snapshots and do not guarantee specific ROAS, CPA, or revenue recovery. Digital kits and delivered traces are non-refundable except documented non-delivery. Weekly monitoring bills monthly in USD and can be cancelled anytime before renewal via Polar.sh. Support: abhishek2305soni@gmail.com.
-    </footer>
+    <!-- SCREEN 3: REAL 10-STORE BENCHMARK -->
+    <section class="block" id="benchmark">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">Observed data · 2026-12-20</div>
+            <h2>What a live 10-store Shopify benchmark actually showed</h2>
+          </div>
+          <p class="sec-sub">Real measurements across 10 US DTC product pages — zero invented stats, zero layout fear-mongering.</p>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-cell">
+            <div class="metric-num ok">0%</div>
+            <div class="metric-label">Fake Layout Defects</div>
+            <div class="metric-note">0/10 had overflow or clipped CTAs</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-num warn">20%</div>
+            <div class="metric-label">Real 400/401 Beacons</div>
+            <div class="metric-note">Empty widget IDs &amp; expired tokens</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-num accent">60%</div>
+            <div class="metric-label">Runtime JS Errors</div>
+            <div class="metric-note">Uncaught storefront console errors</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-num">10/10</div>
+            <div class="metric-label">Active Tracking Stack</div>
+            <div class="metric-note">Every store runs FB/GTM/Web Pixels</div>
+          </div>
+        </div>
+
+        <div class="split-proof">
+          <div class="proof-box">
+            <h3><span class="badge badge-bad">Actionable</span> Config failures worth fixing</h3>
+            <ul class="proof-list">
+              <li><span>•</span><span>Store A (Pet Care): upsell widget settings returned <code>HTTP 400</code> with an empty widget ID, plus analytics endpoint returned <code>HTTP 401</code>.</span></li>
+              <li><span>•</span><span>Store B (CPG): bulk analytics event endpoint returned <code>HTTP 400</code> alongside undefined retention globals.</span></li>
+              <li><span>•</span><span>Active Meta advertiser test: browser fired <code>PageView</code> 3 times with zero browser <code>AddToCart</code> event (double-checked against Web Pixels).</span></li>
+            </ul>
+          </div>
+          <div class="proof-box">
+            <h3><span class="badge badge-noise">Filtered</span> Scanner noise we never bill for</h3>
+            <ul class="proof-list">
+              <li><span>•</span><span>Datacenter <code>HTTP 403/429</code> bot-protection blocks on Shop Pay hop checks or analytics proxies.</span></li>
+              <li><span>•</span><span>Geo-shipping popups triggered only from non-US testing IPs (e.g., <code>"We don't ship to Singapore"</code>).</span></li>
+              <li><span>•</span><span>Standard cookie-consent banners before visitor opt-in on GDPR/CCPA test profiles.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: PRICING & AGENCY PARTNER -->
+    <section class="block" id="pricing">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">Simple USD pricing · Powered by Polar.sh</div>
+            <h2>Start with a kit, a 48h live trace, or weekly monitoring</h2>
+          </div>
+          <p class="sec-sub">Clear deliverables, zero passwords required, and merchant-of-record tax invoicing handled automatically by Polar.sh.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="price-card">
+            <div>
+              <div class="tier-top">
+                <span class="tier-name">Self-Serve Kit v2.0</span>
+              </div>
+              <div class="tier-price">$149 <span>one-time</span></div>
+              <p class="tier-desc">Instant digital diagnostic pack for teams auditing tracking in-house.</p>
+              <ul class="tier-list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Meta Pixel &amp; CAPI deduplication checklist</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Cookie-consent gating verification guide</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Safe Shopify theme rollback instructions</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>10-store benchmark PDF + optional tracer script</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>SHA-256 delivery manifest included</span></li>
+              </ul>
+            </div>
+            <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_wuF7eMD0EfTrCEb1rU16zIHcPsZUAfWl4oYMR2Pzt8T" target="_blank" rel="noopener">Get $149 Audit Kit</a>
+          </article>
+
+          <article class="price-card featured">
+            <div>
+              <div class="tier-top">
+                <span class="tier-name">Done-With-You · 48h</span>
+                <span class="tier-pill">Most chosen</span>
+              </div>
+              <div class="tier-price">$249 <span>one-time</span></div>
+              <p class="tier-desc">We inspect your live storefront flow and ship an agency-ready fix spec.</p>
+              <ul class="tier-list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Live Add-to-Cart to Checkout event trace</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>HTTP 400/401/404/5xx upsell beacon review</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Annotated report delivered within 48 hours</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>403/429 bot &amp; geo noise filtered out</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Includes complete v2.0 Audit Kit ZIP</span></li>
+              </ul>
+            </div>
+            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_MWyd8vBYYJywmwOR0aBz7y7V5ZWqJSB4hZKuC0fGIXT" target="_blank" rel="noopener">Order $249 Custom Trace</a>
+          </article>
+
+          <article class="price-card">
+            <div>
+              <div class="tier-top">
+                <span class="tier-name">Weekly Watchdog</span>
+              </div>
+              <div class="tier-price">$79 <span>/month</span></div>
+              <p class="tier-desc">Recurring regression checks after theme edits, promos, or app updates.</p>
+              <ul class="tier-list">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Weekly mobile PDP &amp; cart event check</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Alerts on dropped or duplicate events</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>HTTP 400/401/404/5xx beacon monitoring</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>Cancel anytime via Polar receipt portal</span></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span>25% recurring rev-share for agencies</span></li>
+              </ul>
+            </div>
+            <a class="btn btn-ghost" href="https://buy.polar.sh/polar_cl_p8BkLv1Bw8cA8EbkZxFZHoqSPBTtGg6C1g0qv3x04zU" target="_blank" rel="noopener">Start $79/mo Monitor</a>
+          </article>
+        </div>
+
+        <div class="agency-band">
+          <div>
+            <h3>Boutique Meta-Ads Agencies (3–15 Shopify Clients)</h3>
+            <p>Request a free white-label tracking-health trace on one client storefront. Referred monitoring subscriptions earn <strong>25% recurring revenue share</strong> every month.</p>
+          </div>
+          <a class="btn btn-ghost" href="mailto:abhishek2305soni@gmail.com?subject=Agency%20Pilot%20Tracking%20Trace">Request free pilot</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: FAQ -->
+    <section class="block" id="faq">
+      <div class="wrap faq-grid">
+        <div>
+          <div class="eyebrow">Scope &amp; clarity</div>
+          <h2>Straight answers before you pay</h2>
+          <p class="sec-sub" style="margin-top:14px;">Questions before ordering? Email <a href="mailto:abhishek2305soni@gmail.com" style="color:var(--accent);text-decoration:none;">abhishek2305soni@gmail.com</a> directly.</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq" open>
+            <summary>Do you need Shopify admin logins or passwords?</summary>
+            <p>No. Every check runs read-only against one public storefront URL and one active product page URL. Never send passwords, private API keys, or customer PII.</p>
+          </details>
+          <details class="faq">
+            <summary>Do you guarantee higher ROAS or lower CPA?</summary>
+            <p>No. We deliver verified detection, diagnosis, and prioritized remediation recommendations for observable storefront tracking and beacon failures. Ad performance depends on creative, bidding, and Meta modeling.</p>
+          </details>
+          <details class="faq">
+            <summary>What is the refund and cancellation policy?</summary>
+            <p>Digital kits and delivered custom traces are non-refundable once delivered except for documented non-delivery. Weekly monitoring bills monthly in USD and can be cancelled anytime via your Polar.sh receipt portal before renewal.</p>
+          </details>
+          <details class="faq">
+            <summary>Why do you exclude 403/429 errors and geo popups?</summary>
+            <p>Automated datacenter crawlers trigger fake Shop Pay 403 blocks and non-US shipping popups. We strip those out so your team fixes only real configuration issues.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-top">
+        <a class="brand" href="#top" style="font-size:15px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="#111622" stroke="#5ab9fc" stroke-width="1.6"/>
+            <path d="M6.5 13h2.6l1.7-4.5 2.4 7 1.7-2.5h2.6" stroke="#5ab9fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>BeaconTrace</span>
+        </a>
+        <div class="foot-links">
+          <a href="#inspector">Inspector</a>
+          <a href="#pipeline">Pipeline</a>
+          <a href="#benchmark">Benchmark</a>
+          <a href="#pricing">Pricing</a>
+          <a href="mailto:abhishek2305soni@gmail.com">abhishek2305soni@gmail.com</a>
+        </div>
+      </div>
+      <p class="legal">
+        Scope &amp; Terms: Covers 1 authorized Shopify storefront URL per audit (recommendations only unless separately agreed; zero passwords, private tokens, or customer PII accepted). Every trace reflects a point-in-time browser and network snapshot; app updates, A/B tests, and ad blockers can change results. No ROAS, CPA, or revenue-recovery guarantee implied. Digital kits and delivered traces are non-refundable except documented non-delivery. Contact abhishek2305soni@gmail.com before opening any billing dispute.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const TRACES = {
+      storeA: {
+        issues: '2',
+        issuesNote: 'Silent 400 & 401 beacons',
+        noise: '2',
+        summary: 'Finding: Empty upsell widget ID returned HTTP 400 and expired analytics workspace token returned HTTP 401 on mobile PDP load.',
+        rows: [
+          { step: 'Load', ep: 'GET /products/example-bundle', st: '200 OK', cls: 'badge-ok', tag: 'Clean', noise: false },
+          { step: 'Upsell', ep: 'rebuyengine.com/api/v1/widgets/settings?id=', st: '400 Bad Req', cls: 'badge-bad', tag: 'Empty widget ID', noise: false },
+          { step: 'Analytics', ep: 'data.getangler.ai/v1/events', st: '401 Unauth', cls: 'badge-bad', tag: 'Rejected token', noise: false },
+          { step: 'Proxy', ep: 'shop.app/pay/hop', st: '403 Blocked', cls: 'badge-noise', tag: 'Datacenter noise', noise: true },
+          { step: 'Popup', ep: 'Geo-shipping banner (non-US IP)', st: 'Ignored', cls: 'badge-noise', tag: 'Regional popup', noise: true },
+        ],
+      },
+      storeB: {
+        issues: '1',
+        issuesNote: 'Triple PageView check',
+        noise: '1',
+        summary: 'Finding: Browser fired PageView 3x with 0 browser AddToCart events. Flagged for pixel-ID & Web Pixel CAPI deduplication review.',
+        rows: [
+          { step: 'Load', ep: 'facebook.com/tr?ev=PageView', st: 'Fired 3x', cls: 'badge-warn', tag: 'Review pixel IDs', noise: false },
+          { step: 'ATC Tap', ep: 'button[name="add"] -> AddToCart', st: '0 browser ev', cls: 'badge-warn', tag: 'Verify CAPI', noise: false },
+          { step: 'Web Pixel', ep: 'Shopify GTM / Web Pixel loader', st: 'Active', cls: 'badge-ok', tag: 'Detected', noise: false },
+          { step: 'Proxy', ep: 'shop.app/pay/hop', st: '403 Blocked', cls: 'badge-noise', tag: 'Datacenter noise', noise: true },
+        ],
+      },
+      clean: {
+        issues: '0',
+        issuesNote: 'All signals healthy',
+        noise: '1',
+        summary: 'Reference: Single PageView, single AddToCart, matched event_id across Browser and CAPI, zero broken upsell beacons.',
+        rows: [
+          { step: 'Load', ep: 'facebook.com/tr?ev=PageView', st: '200 · 1x', cls: 'badge-ok', tag: 'Matched', noise: false },
+          { step: 'ATC Tap', ep: 'facebook.com/tr?ev=AddToCart&eid=...', st: '200 · 1x', cls: 'badge-ok', tag: 'Deduplicated', noise: false },
+          { step: 'Checkout', ep: 'facebook.com/tr?ev=InitiateCheckout', st: '200 · 1x', cls: 'badge-ok', tag: 'Healthy', noise: false },
+          { step: 'Proxy', ep: 'shop.app/pay/hop', st: '403 Blocked', cls: 'badge-noise', tag: 'Filtered', noise: true },
+        ],
+      },
+    };
+
+    let activeTrace = 'storeA';
+    const tbody = document.getElementById('traceRows');
+    const summaryEl = document.getElementById('traceSummary');
+    const kpiIssues = document.getElementById('kpiIssues');
+    const kpiIssuesNote = document.getElementById('kpiIssuesNote');
+    const kpiNoise = document.getElementById('kpiNoise');
+    const filterNoise = document.getElementById('filterNoise');
+
+    function renderTrace() {
+      const t = TRACES[activeTrace];
+      const hideNoise = filterNoise.checked;
+      kpiIssues.textContent = t.issues;
+      kpiIssues.style.color = t.issues === '0' ? 'var(--ok)' : (activeTrace === 'storeB' ? 'var(--warn)' : 'var(--bad)');
+      kpiIssuesNote.textContent = t.issuesNote;
+      kpiNoise.textContent = hideNoise ? t.noise : '0';
+      summaryEl.textContent = t.summary;
+      tbody.innerHTML = t.rows.map((r) => `
+        <tr class="trace-row ${r.noise ? 'noise' : ''} ${r.noise && hideNoise ? 'hidden-noise' : ''}">
+          <td>${r.step}</td>
+          <td style="color:${r.noise ? 'var(--dim)' : 'var(--ink)'};">${r.ep}</td>
+          <td><span class="badge ${r.cls}">${r.st}</span></td>
+          <td style="color:var(--muted);">${r.tag}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTrace = btn.dataset.trace;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        renderTrace();
+      });
+    });
+    filterNoise.addEventListener('change', renderTrace);
+    renderTrace();
+
+    // Pointer-reactive cursor spotlight on hero frame (taste-skill dealt moment).
+    const stage = document.querySelector('.stage-outer');
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect();
+      stage.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
+      stage.style.setProperty('--my', `${Math.round(((e.clientY - r.top) / r.height) * 100)}%`);
+    });
+
+    // Accessible pause control for pulsing pipeline animation.
+    const diagramCard = document.getElementById('diagramCard');
+    const pauseBtn = document.getElementById('pausePipe');
+    pauseBtn.addEventListener('click', () => {
+      const paused = diagramCard.classList.toggle('paused');
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      pauseBtn.textContent = paused ? 'Resume flow' : 'Pause flow';
+    });
+  </script>
 </body>
 </html>
